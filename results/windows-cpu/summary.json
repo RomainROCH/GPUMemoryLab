@@ -1,0 +1,91 @@
+{
+  "python": "3.12.10",
+  "os": "Windows-11-10.0.26100-SP0",
+  "machine": "AMD64",
+  "wall_clock": "perf_counter_ns",
+  "cpu_clock": "process_time_ns",
+  "rounds": 256,
+  "repeats": 101,
+  "warmup": 10,
+  "write_size": 4096,
+  "workloads": {
+    "unread": {
+      "eager": {
+        "wall_p50_ns": 4571200,
+        "wall_p95_ns": 6595500,
+        "wall_p99_ns": 10092700,
+        "aggregate_cpu_ns": 500000000,
+        "zero_cpu_samples": 69,
+        "writes_per_wall_second": 56003,
+        "peak_traced_bytes": 38451,
+        "copied_bytes": 1048576,
+        "copies": 256,
+        "blocked_steps": 0
+      },
+      "deferred": {
+        "wall_p50_ns": 4915200,
+        "wall_p95_ns": 6610100,
+        "wall_p99_ns": 9290500,
+        "aggregate_cpu_ns": 515625000,
+        "zero_cpu_samples": 68,
+        "writes_per_wall_second": 52083,
+        "peak_traced_bytes": 43216,
+        "copied_bytes": 0,
+        "copies": 0,
+        "blocked_steps": 0
+      }
+    },
+    "read-16": {
+      "eager": {
+        "wall_p50_ns": 5827600,
+        "wall_p95_ns": 14809900,
+        "wall_p99_ns": 32839800,
+        "aggregate_cpu_ns": 734375000,
+        "zero_cpu_samples": 54,
+        "writes_per_wall_second": 43929,
+        "peak_traced_bytes": 81478,
+        "copied_bytes": 1048576,
+        "copies": 256,
+        "blocked_steps": 0
+      },
+      "deferred": {
+        "wall_p50_ns": 6846800,
+        "wall_p95_ns": 16745400,
+        "wall_p99_ns": 27009600,
+        "aggregate_cpu_ns": 703125000,
+        "zero_cpu_samples": 56,
+        "writes_per_wall_second": 37390,
+        "peak_traced_bytes": 86275,
+        "copied_bytes": 4096,
+        "copies": 256,
+        "blocked_steps": 0
+      }
+    },
+    "read-all": {
+      "eager": {
+        "wall_p50_ns": 10905100,
+        "wall_p95_ns": 15824200,
+        "wall_p99_ns": 16849700,
+        "aggregate_cpu_ns": 1156250000,
+        "zero_cpu_samples": 27,
+        "writes_per_wall_second": 23475,
+        "peak_traced_bytes": 2165628,
+        "copied_bytes": 1048576,
+        "copies": 256,
+        "blocked_steps": 0
+      },
+      "deferred": {
+        "wall_p50_ns": 13212000,
+        "wall_p95_ns": 19562200,
+        "wall_p99_ns": 22067400,
+        "aggregate_cpu_ns": 1359375000,
+        "zero_cpu_samples": 16,
+        "writes_per_wall_second": 19376,
+        "peak_traced_bytes": 2169885,
+        "copied_bytes": 1048576,
+        "copies": 256,
+        "blocked_steps": 0
+      }
+    }
+  }
+}

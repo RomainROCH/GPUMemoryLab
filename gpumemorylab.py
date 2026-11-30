@@ -1,0 +1,405 @@
+"""CPU-only model for synthetic aliasing, GPU writes and queue dependencies."""
+
+import argparse
+from collections import deque
+from dataclasses import asdict, dataclass
+import json
+from pathlib import Path
+
+
+class TraceError(ValueError):
+    """A trace violates the modeled contract or its expected result."""
+
+
+@dataclass
+class Metrics:
+    transferred: int = 0
+    transfers: int = 0
+    blocked_steps: int = 0
+
+    def copy_to_cpu(self, size):
+        self.transferred += size
+        self.transfers += 1
+
+
+class Eager:
+    """Reference store: retire each GPU write straight into CPU-visible bytes."""
+
+    def __init__(self, size):
+        self.data = bytearray(size)
+
+    def gpu_write(self, offset, data, metrics):
+        self.data[offset:offset + len(data)] = data
+        metrics.copy_to_cpu(len(data))
+
+    def cpu_write(self, offset, data):
+        self.data[offset:offset + len(data)] = data
+
+    def read(self, offset, size, metrics):
+        return bytes(self.data[offset:offset + size])
+
+    def snapshot(self):
+        return bytes(self.data)
+
+
+class Deferred:
+    """Keep two stores and copy only contiguous dirty ranges requested by CPU reads."""
+
+    def __init__(self, size):
+        self.gpu = bytearray(size)
+        self.cpu = bytearray(size)
+        self.dirty = 0
+
+    @staticmethod
+    def mask(offset, size):
+        return ((1 << size) - 1) << offset
+
+    def gpu_write(self, offset, data, metrics):
+        self.gpu[offset:offset + len(data)] = data
+        self.dirty |= self.mask(offset, len(data))
+
+    def cpu_write(self, offset, data):
+        end = offset + len(data)
+        self.gpu[offset:end] = data
+        self.cpu[offset:end] = data
+        self.dirty &= ~self.mask(offset, len(data))
+
+    def read(self, offset, size, metrics):
+        remaining = (self.dirty >> offset) & self.mask(0, size)
+        while remaining:
+            first_bit = remaining & -remaining
+            first = first_bit.bit_length() - 1
+            run = remaining >> first
+            length = (run ^ (run + 1)).bit_length() - 1
+            start = offset + first
+            end = start + length
+            self.cpu[start:end] = self.gpu[start:end]
+            metrics.copy_to_cpu(length)
+            remaining &= ~self.mask(first, length)
+        self.dirty &= ~self.mask(offset, size)
+        return bytes(self.cpu[offset:offset + size])
+
+    def snapshot(self):
+        return bytes(self.gpu)
+
+
+@dataclass(eq=False)
+class Allocation:
+    name: str
+    generation: int
+    size: int
+    memory: Eager | Deferred
+
+    @property
+    def key(self):
+        return self.name, self.generation
+
+
+@dataclass
+class Submission:
+    ticket: str
+    target: Allocation | None
+    offset: int
+    data: bytes
+    view: str | None
+    view_offset: int
+
+
+def _identifier(value, label):
+    if not isinstance(value, str) or not value:
+        raise TraceError(f"{label} must be a nonempty string")
+
+
+def _dependencies(trace):
+    edges = {}
+    last_on_queue = {}
+    for item in trace:
+        if item["op"] != "submit":
+            continue
+        ticket, queue = item["ticket"], item["queue"]
+        after = item.get("after", [])
+        _identifier(ticket, "ticket")
+        _identifier(queue, "queue")
+        if ticket in {"blocked", "idle"}:
+            raise TraceError("invalid ticket")
+        if ticket in edges:
+            raise TraceError(f"duplicate ticket {ticket!r}")
+        if not isinstance(after, (tuple, list)) or any(not isinstance(dep, str) for dep in after):
+            raise TraceError(f"invalid dependency list for {ticket!r}")
+        edges[ticket] = tuple(after)
+        if queue in last_on_queue:
+            edges[ticket] += (last_on_queue[queue],)
+        last_on_queue[queue] = ticket
+    for ticket, dependencies in edges.items():
+        for dependency in dependencies:
+            if dependency not in edges:
+                raise TraceError(f"ticket {ticket!r} refers to unknown dependency {dependency!r}")
+    return edges
+
+
+def _check_range(offset, size, capacity, label):
+    if type(offset) is not int or type(size) is not int or offset < 0 or size <= 0:
+        raise TraceError(f"invalid {label} range")
+    if offset + size > capacity:
+        raise TraceError(f"{label} range outside backing bounds")
+
+
+def _payload(data):
+    if not isinstance(data, str):
+        raise TraceError("payload must be hexadecimal text")
+    return bytes.fromhex(data)
+
+
+class Simulator:
+    def __init__(self, trace, model, *, explain=False):
+        self.trace = tuple(trace)
+        self.model = model
+        self.explain = explain
+        self.metrics = Metrics()
+        self.allocations = {}
+        self.generations = {}
+        self.views = {}
+        self.queues = {}
+        self.inflight = {}
+        self.completed = set()
+        self.observations = []
+        self.retired_targets = []
+        self.timeline = []
+        self.event_number = 0
+        try:
+            self.edges = _dependencies(self.trace)
+        except (KeyError, TypeError) as exc:
+            raise TraceError(f"malformed dependency graph: {exc}") from exc
+
+    def record(self, kind, **details):
+        if self.explain:
+            self.timeline.append({"event": self.event_number, "kind": kind, **details})
+
+    def run(self):
+        handlers = {
+            "alloc": self.alloc, "map": self.map, "free": self.free, "submit": self.submit,
+            "step": self.step, "cpu_write": self.cpu_write, "read": self.read,
+        }
+        for self.event_number, item in enumerate(self.trace, 1):
+            try:
+                op = item["op"]
+                if op not in handlers:
+                    raise TraceError(f"unknown operation {op!r}")
+                fields = {key: value for key, value in item.items() if key != "op"}
+                handlers[op](**fields)
+            except (KeyError, TypeError, ValueError) as exc:
+                raise TraceError(f"event {self.event_number}: {exc}") from exc
+        return self
+
+    def alloc(self, name, size):
+        _identifier(name, "allocation name")
+        if name in self.allocations:
+            raise TraceError(f"allocation {name!r} is already live")
+        if type(size) is not int or size <= 0:
+            raise TraceError("allocation size must be a positive integer")
+        generation = self.generations.get(name, 0) + 1
+        self.generations[name] = generation
+        self.allocations[name] = Allocation(name, generation, size, self.model(size))
+        self.record("alloc", backing=(name, generation), size=size)
+
+    def free(self, name):
+        _identifier(name, "allocation name")
+        target = self.allocations.pop(name)
+        self.views = {view: entry for view, entry in self.views.items() if entry[0] is not target}
+        self.record("free", backing=target.key)
+
+    def map(self, view, name, offset, size):
+        _identifier(view, "view")
+        _identifier(name, "allocation name")
+        target = self.allocations[name]
+        _check_range(offset, size, target.size, "mapping")
+        previous = self.views.get(view)
+        self.views[view] = target, offset, size, self.event_number
+        self.record("map", view=view, backing=target.key, offset=offset, size=size,
+                    previous_mapping_event=previous[3] if previous else None)
+
+    def resolve(self, view, offset, size):
+        _identifier(view, "view")
+        target, base, capacity, _ = self.views[view]
+        _check_range(offset, size, capacity, "access")
+        return target, base + offset
+
+    def depends_on(self, ticket, other):
+        unseen = list(self.edges[ticket])
+        visited = set()
+        while unseen:
+            dependency = unseen.pop()
+            if dependency == other:
+                return True
+            if dependency not in visited:
+                visited.add(dependency)
+                unseen.extend(self.edges[dependency])
+        return False
+
+    def overlapping_writes(self, target, offset, size):
+        for job in self.inflight.values():
+            if (job.target is target and job.offset < offset + size
+                    and offset < job.offset + len(job.data)):
+                yield job
+
+    def submit(self, ticket, queue, after=(), view=None, offset=0, data=None):
+        target = None
+        absolute = 0
+        payload = b""
+        if view is not None:
+            payload = _payload(data)
+            target, absolute = self.resolve(view, offset, len(payload))
+            for previous in self.overlapping_writes(target, absolute, len(payload)):
+                if not (self.depends_on(ticket, previous.ticket)
+                        or self.depends_on(previous.ticket, ticket)):
+                    raise TraceError(
+                        f"unordered GPU writes {previous.ticket!r} and {ticket!r} "
+                        f"overlap on {target.key!r}"
+                    )
+        elif data is not None or offset != 0:
+            raise TraceError("a write requires a view")
+        job = Submission(ticket, target, absolute, payload, view, offset)
+        self.inflight[ticket] = job
+        self.queues.setdefault(queue, deque()).append(ticket)
+        self.record("submit", queue=queue, ticket=ticket, dependencies=self.edges[ticket],
+                    view=view, backing=target.key if target else None,
+                    mapping_event=self.views[view][3] if target else None,
+                    offset=absolute, size=len(payload))
+
+    def step(self, queue, expect=None):
+        _identifier(queue, "queue")
+        fifo = self.queues.get(queue)
+        if not fifo:
+            result = "idle"
+        else:
+            ticket = fifo[0]
+            waiting_for = [dep for dep in self.edges[ticket] if dep not in self.completed]
+            if waiting_for:
+                self.metrics.blocked_steps += 1
+                self.record("blocked", queue=queue, head=ticket, waiting_for=waiting_for)
+                result = "blocked"
+            else:
+                job = self.inflight.pop(fifo.popleft())
+                if job.target is not None:
+                    self.finish_write(job)
+                self.completed.add(ticket)
+                self.record("retire", queue=queue, ticket=ticket,
+                            backing=job.target.key if job.target else None,
+                            offset=job.offset, size=len(job.data))
+                result = ticket
+        self.observe("step", queue, result, expect)
+
+    def finish_write(self, pending):
+        pending.target.memory.gpu_write(pending.offset, pending.data, self.metrics)
+        self.retired_targets.append(pending.target.key)
+
+    def check_cpu_access(self, target, offset, size):
+        write = next(self.overlapping_writes(target, offset, size), None)
+        if write:
+            raise TraceError(
+                f"CPU access overlaps pending GPU write {write.ticket!r} on {target.key!r}"
+            )
+
+    def cpu_write(self, view, offset, data):
+        payload = _payload(data)
+        target, absolute = self.resolve(view, offset, len(payload))
+        self.check_cpu_access(target, absolute, len(payload))
+        target.memory.cpu_write(absolute, payload)
+        if self.explain:
+            self.record("cpu_write", view=view, backing=target.key, offset=absolute, size=len(payload),
+                        mapping_event=self.views[view][3], data=payload.hex())
+
+    def read(self, view, offset, size, expect=None):
+        target, absolute = self.resolve(view, offset, size)
+        self.check_cpu_access(target, absolute, size)
+        transferred = self.metrics.transferred
+        result = target.memory.read(absolute, size, self.metrics).hex()
+        if self.explain:
+            sources = self.read_sources(target.key, absolute, size)
+            self.record("read", view=view, backing=target.key, offset=absolute, data=result,
+                        mapping_event=self.views[view][3], sources=sources,
+                        transferred=self.metrics.transferred - transferred)
+        self.observe("read", f"{view} {target.key!r} [{absolute}:{absolute + size}]", result, expect)
+
+    def read_sources(self, backing, offset, size):
+        """Explain the read by assigning each byte range to its latest writer."""
+        uncovered = [(offset, offset + size)]
+        sources = []
+        for entry in reversed(self.timeline):
+            if entry.get("backing") != backing or entry["kind"] not in {"alloc", "retire", "cpu_write"}:
+                continue
+            start = entry.get("offset", 0)
+            end = start + entry["size"]
+            remaining = []
+            for left, right in uncovered:
+                overlap_start, overlap_end = max(start, left), min(end, right)
+                if overlap_start >= overlap_end:
+                    remaining.append((left, right))
+                    continue
+                sources.append({"event": entry["event"], "offset": overlap_start,
+                                "size": overlap_end - overlap_start})
+                if left < overlap_start:
+                    remaining.append((left, overlap_start))
+                if overlap_end < right:
+                    remaining.append((overlap_end, right))
+            uncovered = remaining
+            if not uncovered:
+                break
+        return sorted(sources, key=lambda source: source["offset"])
+
+    def observe(self, kind, subject, result, expect):
+        self.observations.append((self.event_number, kind, subject, result))
+        if expect is not None and expect != result:
+            detail = f"{kind} {subject}: expected {expect!r}, observed {result!r}"
+            if self.explain and kind == "read":
+                detail += f"; read sources {self.timeline[-1]['sources']!r}"
+            raise TraceError(detail)
+
+    def pending(self):
+        return tuple(self.inflight)
+
+    def image(self):
+        return {name: (target.generation, target.memory.snapshot())
+                for name, target in self.allocations.items()}
+
+
+def compare(trace, *, explain=False):
+    trace = tuple(trace)
+    eager = Simulator(trace, Eager, explain=explain).run()
+    deferred = Simulator(trace, Deferred, explain=explain).run()
+    for original, candidate in zip(eager.observations, deferred.observations, strict=True):
+        if original != candidate:
+            number, op, subject, expected = original
+            raise TraceError(
+                f"event {number}: {op} {subject}: eager {expected!r}, deferred {candidate[-1]!r}"
+            )
+    if eager.pending() != deferred.pending() or eager.retired_targets != deferred.retired_targets:
+        raise TraceError("replays differ in pending tickets or retired backings")
+    if eager.image() != deferred.image():
+        raise TraceError("replays differ in the final live backing bytes")
+    return eager, deferred
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("trace", type=Path, help="JSON array of synthetic trace events")
+    parser.add_argument("--explain", action="store_true", help="include the deferred replay timeline")
+    args = parser.parse_args()
+    try:
+        trace = json.loads(args.trace.read_text(encoding="utf-8"))
+        if not isinstance(trace, list):
+            raise TraceError("trace must be a JSON array")
+        eager, deferred = compare(trace, explain=args.explain)
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"{exc}\n")
+    result = {
+        "eager": asdict(eager.metrics), "deferred": asdict(deferred.metrics),
+        "pending": deferred.pending(), "observations": deferred.observations,
+    }
+    if args.explain:
+        result["timeline"] = deferred.timeline
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()

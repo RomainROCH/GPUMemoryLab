@@ -1,0 +1,84 @@
+[
+  {
+    "op": "alloc",
+    "name": "old",
+    "size": 8
+  },
+  {
+    "op": "alloc",
+    "name": "new",
+    "size": 8
+  },
+  {
+    "op": "map",
+    "view": "stream",
+    "name": "old",
+    "offset": 0,
+    "size": 8
+  },
+  {
+    "op": "map",
+    "view": "alias",
+    "name": "old",
+    "offset": 0,
+    "size": 8
+  },
+  {
+    "op": "submit",
+    "ticket": "sample",
+    "queue": "compute",
+    "after": [
+      "ready"
+    ],
+    "view": "stream",
+    "offset": 2,
+    "data": "10203040"
+  },
+  {
+    "op": "step",
+    "queue": "compute",
+    "expect": "blocked"
+  },
+  {
+    "op": "map",
+    "view": "stream",
+    "name": "new",
+    "offset": 0,
+    "size": 8
+  },
+  {
+    "op": "submit",
+    "ticket": "ready",
+    "queue": "copy"
+  },
+  {
+    "op": "step",
+    "queue": "copy",
+    "expect": "ready"
+  },
+  {
+    "op": "step",
+    "queue": "compute",
+    "expect": "sample"
+  },
+  {
+    "op": "cpu_write",
+    "view": "alias",
+    "offset": 3,
+    "data": "ee"
+  },
+  {
+    "op": "read",
+    "view": "alias",
+    "offset": 0,
+    "size": 8,
+    "expect": "000010ee30400000"
+  },
+  {
+    "op": "read",
+    "view": "stream",
+    "offset": 0,
+    "size": 8,
+    "expect": "0000000000000000"
+  }
+]
