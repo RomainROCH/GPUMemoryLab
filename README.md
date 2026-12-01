@@ -73,4 +73,4 @@ ranges and successful retirement. Eviction, failure recovery, cancellation,
 lost notifications, image layouts and a WARP or Vulkan adapter are future
 validation work.
 
-[Measurements](RESULTS.md) · [Sources and provenance](PROVENANCE.md) · [MIT license](LICENSE)
+[Trace reduction and overlap validation](TRACE_VALIDATION.md) · [Measurements](RESULTS.md) · [Sources and provenance](PROVENANCE.md) · [MIT license](LICENSE)

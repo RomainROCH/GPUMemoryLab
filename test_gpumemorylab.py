@@ -23,6 +23,24 @@ def remap_trace():
     return json.loads((Path(__file__).parent / "examples" / "remap.json").read_text(encoding="utf-8"))
 
 
+class RebindAtRetirement(Simulator):
+    def finish_write(self, pending):
+        target, offset = self.resolve(pending.view, pending.view_offset, len(pending.data))
+        target.memory.gpu_write(offset, pending.data, self.metrics)
+
+
+class DropAfterRemap(Simulator):
+    def finish_write(self, pending):
+        if self.views[pending.view][0] is pending.target:
+            super().finish_write(pending)
+
+
+class DropOtherDirtyBytes(Deferred):
+    def cpu_write(self, start, data):
+        super().cpu_write(start, data)
+        self.dirty = 0
+
+
 class Tests(unittest.TestCase):
     def test_future_signal_remap_and_partial_cpu_write(self):
         eager, deferred = compare(remap_trace())
@@ -108,21 +126,6 @@ class Tests(unittest.TestCase):
             compare(trace)
 
     def test_trace_detects_stale_target_and_lost_dirty_span(self):
-        class RebindAtRetirement(Simulator):
-            def finish_write(self, pending):
-                target, offset = self.resolve(pending.view, pending.view_offset, len(pending.data))
-                target.memory.gpu_write(offset, pending.data, self.metrics)
-
-        class DropAfterRemap(Simulator):
-            def finish_write(self, pending):
-                if self.views[pending.view][0] is pending.target:
-                    super().finish_write(pending)
-
-        class DropOtherDirtyBytes(Deferred):
-            def cpu_write(self, start, data):
-                super().cpu_write(start, data)
-                self.dirty = 0
-
         for simulator, model in [(RebindAtRetirement, Eager), (DropAfterRemap, Eager),
                                  (Simulator, DropOtherDirtyBytes)]:
             with self.subTest(mutant=(simulator, model)), self.assertRaisesRegex(TraceError, "expected"):

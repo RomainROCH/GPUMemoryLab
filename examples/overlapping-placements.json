@@ -1,0 +1,111 @@
+[
+  {
+    "op": "alloc",
+    "name": "arena",
+    "size": 40
+  },
+  {
+    "op": "alloc",
+    "name": "replacement",
+    "size": 40
+  },
+  {
+    "op": "map",
+    "view": "left",
+    "name": "arena",
+    "offset": 20,
+    "size": 8
+  },
+  {
+    "op": "map",
+    "view": "right",
+    "name": "arena",
+    "offset": 24,
+    "size": 8
+  },
+  {
+    "op": "map",
+    "view": "readback",
+    "name": "arena",
+    "offset": 20,
+    "size": 12
+  },
+  {
+    "op": "cpu_write",
+    "view": "left",
+    "offset": 0,
+    "data": "1011121314151617"
+  },
+  {
+    "op": "read",
+    "view": "right",
+    "offset": 0,
+    "size": 8,
+    "expect": "1415161700000000"
+  },
+  {
+    "op": "submit",
+    "ticket": "write",
+    "queue": "compute",
+    "after": [
+      "ready"
+    ],
+    "view": "right",
+    "offset": 0,
+    "data": "a0a1a2a3a4a5a6a7"
+  },
+  {
+    "op": "step",
+    "queue": "compute",
+    "expect": "blocked"
+  },
+  {
+    "op": "map",
+    "view": "right",
+    "name": "replacement",
+    "offset": 24,
+    "size": 8
+  },
+  {
+    "op": "read",
+    "view": "left",
+    "offset": 0,
+    "size": 4,
+    "expect": "10111213"
+  },
+  {
+    "op": "submit",
+    "ticket": "ready",
+    "queue": "copy"
+  },
+  {
+    "op": "step",
+    "queue": "copy",
+    "expect": "ready"
+  },
+  {
+    "op": "step",
+    "queue": "compute",
+    "expect": "write"
+  },
+  {
+    "op": "cpu_write",
+    "view": "left",
+    "offset": 5,
+    "data": "ee"
+  },
+  {
+    "op": "read",
+    "view": "readback",
+    "offset": 0,
+    "size": 12,
+    "expect": "10111213a0eea2a3a4a5a6a7"
+  },
+  {
+    "op": "read",
+    "view": "right",
+    "offset": 0,
+    "size": 8,
+    "expect": "0000000000000000"
+  }
+]

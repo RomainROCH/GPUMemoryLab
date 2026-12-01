@@ -11,6 +11,16 @@ class TraceError(ValueError):
     """A trace violates the modeled contract or its expected result."""
 
 
+class ObservationMismatch(TraceError):
+    def __init__(self, event_number, kind, subject, expected, actual, detail):
+        super().__init__(f"event {event_number}: {detail}")
+        self.event_number = event_number
+        self.kind = kind
+        self.subject = subject
+        self.expected = expected
+        self.actual = actual
+
+
 @dataclass
 class Metrics:
     transferred: int = 0
@@ -187,6 +197,8 @@ class Simulator:
                     raise TraceError(f"unknown operation {op!r}")
                 fields = {key: value for key, value in item.items() if key != "op"}
                 handlers[op](**fields)
+            except ObservationMismatch:
+                raise
             except (KeyError, TypeError, ValueError) as exc:
                 raise TraceError(f"event {self.event_number}: {exc}") from exc
         return self
@@ -353,7 +365,7 @@ class Simulator:
             detail = f"{kind} {subject}: expected {expect!r}, observed {result!r}"
             if self.explain and kind == "read":
                 detail += f"; read sources {self.timeline[-1]['sources']!r}"
-            raise TraceError(detail)
+            raise ObservationMismatch(self.event_number, kind, subject, expect, result, detail)
 
     def pending(self):
         return tuple(self.inflight)
@@ -366,13 +378,22 @@ class Simulator:
 def compare(trace, *, explain=False):
     trace = tuple(trace)
     eager = Simulator(trace, Eager, explain=explain).run()
-    deferred = Simulator(trace, Deferred, explain=explain).run()
-    for original, candidate in zip(eager.observations, deferred.observations, strict=True):
+    deferred = Simulator(trace, Deferred, explain=explain)
+    failure = None
+    try:
+        deferred.run()
+    except ObservationMismatch as error:
+        failure = error
+    for original, candidate in zip(eager.observations, deferred.observations, strict=failure is None):
         if original != candidate:
             number, op, subject, expected = original
-            raise TraceError(
-                f"event {number}: {op} {subject}: eager {expected!r}, deferred {candidate[-1]!r}"
-            )
+            if failure is not None and number == failure.event_number:
+                raise failure
+            actual = candidate[-1]
+            detail = f"{op} {subject}: eager {expected!r}, deferred {actual!r}"
+            raise ObservationMismatch(number, op, subject, expected, actual, detail)
+    if failure is not None:
+        raise failure
     if eager.pending() != deferred.pending() or eager.retired_targets != deferred.retired_targets:
         raise TraceError("replays differ in pending tickets or retired backings")
     if eager.image() != deferred.image():
