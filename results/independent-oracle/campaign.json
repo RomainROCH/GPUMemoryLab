@@ -1,0 +1,625 @@
+{
+  "baseline": "a0e8e52f326e31a1f9c771cbdf9e844f5108c90f",
+  "python": "3.12.10",
+  "source_sha256_utf8_lf": {
+    "independent_oracle.py": "76a7e384c816e3b67c9326749f2f6121c2047b66a7aa9fe5473124e7d9be23ca",
+    "oracle_campaign.py": "6f1d03288dbd09ea9405834bd5ab0c53590918049ce5766557db27ac305efc95",
+    "gpumemorylab.py": "011c89a6466485510d3c48b7bcae95ddda88705f7ae9097ac5428b2d35c34407",
+    "resource_states.py": "a78a1c4bf2f5342933e6ded7ac18d949e2a89ae616cfca2240224641ee8252e5",
+    "test_independent_oracle.py": "1c2fdc678b9c5da81d1cb192ee3e6bf041a264c9cfa790c98e17117dfafb405e"
+  },
+  "sections": {
+    "copies": {
+      "traces": 5670,
+      "eager_agree_accept": 5430,
+      "deferred_agree_accept": 5430,
+      "eager_agree_reject": 240,
+      "deferred_agree_reject": 240
+    },
+    "command_words": {
+      "traces": 2336,
+      "state_agree_reject": 2240,
+      "documented_native_only": 680,
+      "state_agree_accept": 96
+    },
+    "handoffs": {
+      "traces": 1080,
+      "state_agree_reject": 927,
+      "state_agree_accept": 153
+    },
+    "decay_boundaries": {
+      "traces": 4,
+      "state_agree_reject": 2,
+      "state_agree_accept": 2,
+      "documented_native_only": 1
+    },
+    "self_copies": {
+      "traces": 30,
+      "eager_agree_reject": 16,
+      "deferred_agree_reject": 16,
+      "eager_agree_accept": 14,
+      "deferred_agree_accept": 14,
+      "legacy_same_resource_refusal": 14
+    }
+  },
+  "shortest": {
+    "command_words_native_only": {
+      "trace": [
+        {
+          "op": "alloc",
+          "name": "buf",
+          "size": 8
+        },
+        {
+          "op": "map",
+          "name": "buf",
+          "view": "left",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "op": "map",
+          "name": "buf",
+          "view": "right",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "op": "prepare_states",
+          "ticket": "work",
+          "commands": [
+            {
+              "op": "access",
+              "view": "left",
+              "state": "COPY_SOURCE"
+            }
+          ]
+        },
+        {
+          "op": "submit",
+          "ticket": "work",
+          "queue": "direct",
+          "after": []
+        },
+        {
+          "op": "step",
+          "queue": "direct"
+        }
+      ],
+      "oracle": {
+        "observations": [
+          [
+            6,
+            "step",
+            "work"
+          ]
+        ],
+        "pending": [],
+        "retained": {}
+      },
+      "subject": {
+        "rejected": 5,
+        "reason": "state",
+        "observations": []
+      }
+    },
+    "decay_boundaries_native_only": {
+      "trace": [
+        {
+          "op": "alloc",
+          "name": "buf",
+          "size": 8
+        },
+        {
+          "op": "map",
+          "name": "buf",
+          "view": "left",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "op": "map",
+          "name": "buf",
+          "view": "right",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "op": "prepare_states",
+          "ticket": "write",
+          "commands": [
+            {
+              "op": "barrier",
+              "view": "left",
+              "before": "COMMON",
+              "after": "COPY_DEST"
+            }
+          ]
+        },
+        {
+          "op": "submit",
+          "ticket": "write",
+          "queue": "direct",
+          "after": []
+        },
+        {
+          "op": "step",
+          "queue": "direct"
+        },
+        {
+          "op": "prepare_states",
+          "ticket": "read",
+          "commands": [
+            {
+              "op": "barrier",
+              "view": "right",
+              "before": "COPY_DEST",
+              "after": "COPY_SOURCE"
+            }
+          ]
+        },
+        {
+          "op": "submit",
+          "ticket": "read",
+          "queue": "direct",
+          "after": []
+        },
+        {
+          "op": "step",
+          "queue": "direct"
+        }
+      ],
+      "oracle": {
+        "observations": [
+          [
+            6,
+            "step",
+            "write"
+          ],
+          [
+            9,
+            "step",
+            "read"
+          ]
+        ],
+        "pending": [],
+        "retained": {}
+      },
+      "subject": {
+        "rejected": 8,
+        "reason": "state",
+        "observations": [
+          [
+            6,
+            "step",
+            "write"
+          ]
+        ]
+      }
+    },
+    "self_copy_legacy_only_refusal": {
+      "trace": [
+        {
+          "op": "alloc",
+          "name": "buf",
+          "size": 4
+        },
+        {
+          "op": "map",
+          "name": "buf",
+          "view": "src",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "op": "map",
+          "name": "buf",
+          "view": "dst",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "op": "cpu_write",
+          "view": "src",
+          "offset": 0,
+          "data": "10111213"
+        },
+        {
+          "op": "submit",
+          "ticket": "copy",
+          "queue": "transfer",
+          "after": [],
+          "source": "src",
+          "source_offset": 0,
+          "view": "dst",
+          "offset": 1,
+          "size": 1
+        },
+        {
+          "op": "step",
+          "queue": "transfer"
+        },
+        {
+          "op": "read",
+          "view": "dst",
+          "offset": 0,
+          "size": 4
+        }
+      ],
+      "oracle": {
+        "legacy": "refuse"
+      },
+      "subject": {
+        "observations": [
+          [
+            6,
+            "step",
+            "copy"
+          ],
+          [
+            7,
+            "read",
+            "10101213"
+          ]
+        ],
+        "pending": [],
+        "image": {
+          "buf": [
+            1,
+            "10101213"
+          ]
+        }
+      }
+    }
+  },
+  "minimal_native_witnesses": {
+    "command_words_native_only": {
+      "trace": [
+        {
+          "op": "alloc",
+          "name": "buf",
+          "size": 8
+        },
+        {
+          "op": "map",
+          "name": "buf",
+          "view": "left",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "op": "prepare_states",
+          "ticket": "work",
+          "commands": [
+            {
+              "op": "access",
+              "view": "left",
+              "state": "COPY_SOURCE"
+            }
+          ]
+        },
+        {
+          "op": "submit",
+          "ticket": "work",
+          "queue": "direct",
+          "after": []
+        }
+      ],
+      "oracle": {
+        "observations": [],
+        "pending": [
+          "work"
+        ],
+        "retained": {
+          "work": [
+            [
+              "buf",
+              1
+            ]
+          ]
+        }
+      },
+      "profile": {
+        "rejected": 4,
+        "reason": "state",
+        "observations": []
+      },
+      "subject": {
+        "rejected": 4,
+        "reason": "state",
+        "observations": []
+      }
+    },
+    "decay_boundaries_native_only": {
+      "trace": [
+        {
+          "op": "alloc",
+          "name": "buf",
+          "size": 8
+        },
+        {
+          "op": "map",
+          "name": "buf",
+          "view": "left",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "op": "map",
+          "name": "buf",
+          "view": "right",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "op": "prepare_states",
+          "ticket": "write",
+          "commands": [
+            {
+              "op": "barrier",
+              "view": "left",
+              "before": "COMMON",
+              "after": "COPY_DEST"
+            }
+          ]
+        },
+        {
+          "op": "submit",
+          "ticket": "write",
+          "queue": "direct",
+          "after": []
+        },
+        {
+          "op": "step",
+          "queue": "direct"
+        },
+        {
+          "op": "prepare_states",
+          "ticket": "read",
+          "commands": [
+            {
+              "op": "barrier",
+              "view": "right",
+              "before": "COPY_DEST",
+              "after": "COPY_SOURCE"
+            }
+          ]
+        },
+        {
+          "op": "submit",
+          "ticket": "read",
+          "queue": "direct",
+          "after": []
+        }
+      ],
+      "oracle": {
+        "observations": [
+          [
+            6,
+            "step",
+            "write"
+          ]
+        ],
+        "pending": [
+          "read"
+        ],
+        "retained": {
+          "read": [
+            [
+              "buf",
+              1
+            ]
+          ]
+        }
+      },
+      "profile": {
+        "rejected": 8,
+        "reason": "state",
+        "observations": [
+          [
+            6,
+            "step",
+            "write"
+          ]
+        ]
+      },
+      "subject": {
+        "rejected": 8,
+        "reason": "state",
+        "observations": [
+          [
+            6,
+            "step",
+            "write"
+          ]
+        ]
+      }
+    },
+    "destination_promotion": {
+      "trace": [
+        {
+          "op": "alloc",
+          "name": "buf",
+          "size": 8
+        },
+        {
+          "op": "map",
+          "name": "buf",
+          "view": "left",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "op": "prepare_states",
+          "ticket": "work",
+          "commands": [
+            {
+              "op": "access",
+              "view": "left",
+              "state": "COPY_DEST"
+            }
+          ]
+        },
+        {
+          "op": "submit",
+          "ticket": "work",
+          "queue": "direct",
+          "after": []
+        }
+      ],
+      "oracle": {
+        "observations": [],
+        "pending": [
+          "work"
+        ],
+        "retained": {
+          "work": [
+            [
+              "buf",
+              1
+            ]
+          ]
+        }
+      },
+      "profile": {
+        "rejected": 4,
+        "reason": "state",
+        "observations": []
+      },
+      "subject": {
+        "rejected": 4,
+        "reason": "state",
+        "observations": []
+      }
+    },
+    "promotable_before_state": {
+      "trace": [
+        {
+          "op": "alloc",
+          "name": "buf",
+          "size": 8
+        },
+        {
+          "op": "map",
+          "name": "buf",
+          "view": "left",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "op": "prepare_states",
+          "ticket": "work",
+          "commands": [
+            {
+              "op": "barrier",
+              "view": "left",
+              "before": "COPY_SOURCE",
+              "after": "COPY_DEST"
+            }
+          ]
+        },
+        {
+          "op": "submit",
+          "ticket": "work",
+          "queue": "direct",
+          "after": []
+        }
+      ],
+      "oracle": {
+        "observations": [],
+        "pending": [
+          "work"
+        ],
+        "retained": {
+          "work": [
+            [
+              "buf",
+              1
+            ]
+          ]
+        }
+      },
+      "profile": {
+        "rejected": 4,
+        "reason": "state",
+        "observations": []
+      },
+      "subject": {
+        "rejected": 4,
+        "reason": "state",
+        "observations": []
+      }
+    }
+  },
+  "self_copy_witness": {
+    "trace": [
+      {
+        "op": "alloc",
+        "name": "buf",
+        "size": 4
+      },
+      {
+        "op": "map",
+        "name": "buf",
+        "view": "src",
+        "offset": 0,
+        "size": 4
+      },
+      {
+        "op": "map",
+        "name": "buf",
+        "view": "dst",
+        "offset": 0,
+        "size": 4
+      },
+      {
+        "op": "submit",
+        "ticket": "copy",
+        "queue": "transfer",
+        "after": [],
+        "source": "src",
+        "source_offset": 0,
+        "view": "dst",
+        "offset": 1,
+        "size": 1
+      },
+      {
+        "op": "step",
+        "queue": "transfer"
+      }
+    ],
+    "abstract": {
+      "observations": [
+        [
+          5,
+          "step",
+          "copy"
+        ]
+      ],
+      "pending": [],
+      "image": {
+        "buf": [
+          1,
+          "00000000"
+        ]
+      }
+    },
+    "subject": {
+      "observations": [
+        [
+          5,
+          "step",
+          "copy"
+        ]
+      ],
+      "pending": [],
+      "image": {
+        "buf": [
+          1,
+          "00000000"
+        ]
+      }
+    },
+    "legacy": "refuse_same_resource"
+  }
+}

@@ -76,4 +76,4 @@ ranges and successful retirement. Eviction, failure recovery, cancellation,
 lost notifications, image layouts and a WARP or Vulkan adapter are future
 validation work.
 
-[Shared buffer state preflight](STATE_VALIDATION.md) · [Copy generations and placement refusal](COPY_VALIDATION.md) Ã‚Â· [Trace reduction and overlap validation](TRACE_VALIDATION.md) Ã‚Â· [Measurements](RESULTS.md) Ã‚Â· [Sources and provenance](PROVENANCE.md) Ã‚Â· [MIT license](LICENSE)
+[Independent finite oracle](ORACLE_CAMPAIGN.md) · [Shared buffer state preflight](STATE_VALIDATION.md) Â· [Copy generations and placement refusal](COPY_VALIDATION.md) Ãƒâ€šÃ‚Â· [Trace reduction and overlap validation](TRACE_VALIDATION.md) Ãƒâ€šÃ‚Â· [Measurements](RESULTS.md) Ãƒâ€šÃ‚Â· [Sources and provenance](PROVENANCE.md) Ãƒâ€šÃ‚Â· [MIT license](LICENSE)
