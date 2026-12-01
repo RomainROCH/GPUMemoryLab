@@ -40,14 +40,17 @@ controls the order of progress across queues.
 |---|---|---|
 | `alloc` | `name`, `size` | Creates zeroed backing and advances the allocation generation. |
 | `map` | `view`, `name`, `offset`, `size` | Binds or rebinds a view to part of a live allocation. |
-| `free` | `name` | Removes the allocation and its views from lookup. A pending write keeps its captured backing alive. |
-| `submit` | `ticket`, `queue`, optional `after`, and optional write fields `view`, `offset`, `data` | Enqueues a synchronization token or captures the backing and range of a GPU write. |
+| `free` | `name` | Removes the allocation and its views from lookup. Pending work keeps its captured backing alive. |
+| `submit` | `ticket`, `queue`, optional `after`, and optional write fields `view`, `offset`, `data` | Enqueues a synchronization token or captures the backing and range of a GPU write. A buffer copy adds `source`, optional `source_offset`, and `size` to the destination `view` and optional `offset`. |
 | `step` | `queue`, optional `expect` | Attempts to retire the head of the queue. |
 | `cpu_write` | `view`, `offset`, `data` | Updates the named range through the current view. |
 | `read` | `view`, `offset`, `size`, optional `expect` | Observes bytes through the current view and materializes any dirty bytes in the requested range. |
+| `publish_copy` | `ticket`, `view`, optional `expect` | Checks whether a completed whole copy still supports an exact receipt. |
+| `read_alias` | `view`, optional `expect` | Reports the source generation and range of a published receipt, `pending`, or `absent`. |
 
-The lab rejects overlapping pending GPU writes without a dependency path and
-CPU accesses overlapping a pending GPU write. A CPU access to a disjoint range
+The lab requires a dependency path for overlapping GPU accesses with a writer.
+A pending GPU write excludes overlapping CPU access. A pending GPU read
+excludes overlapping CPU writes. A CPU access to a disjoint range
 can proceed with unrelated work still pending. These are rules of the modeled
 contract. An integration should translate its synchronization guarantees and
 the point at which it actually captures backing before mapping its events into
@@ -73,4 +76,4 @@ ranges and successful retirement. Eviction, failure recovery, cancellation,
 lost notifications, image layouts and a WARP or Vulkan adapter are future
 validation work.
 
-[Trace reduction and overlap validation](TRACE_VALIDATION.md) · [Measurements](RESULTS.md) · [Sources and provenance](PROVENANCE.md) · [MIT license](LICENSE)
+[Copy generations and placement refusal](COPY_VALIDATION.md) Â· [Trace reduction and overlap validation](TRACE_VALIDATION.md) Â· [Measurements](RESULTS.md) Â· [Sources and provenance](PROVENANCE.md) Â· [MIT license](LICENSE)

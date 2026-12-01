@@ -1,0 +1,113 @@
+[
+  {
+    "op": "alloc",
+    "name": "src",
+    "size": 10
+  },
+  {
+    "op": "alloc",
+    "name": "dst",
+    "size": 10
+  },
+  {
+    "op": "map",
+    "view": "from",
+    "name": "src",
+    "offset": 1,
+    "size": 8
+  },
+  {
+    "op": "map",
+    "view": "to",
+    "name": "dst",
+    "offset": 1,
+    "size": 8
+  },
+  {
+    "op": "cpu_write",
+    "view": "from",
+    "offset": 0,
+    "data": "1011121314151617"
+  },
+  {
+    "op": "map",
+    "view": "all",
+    "name": "dst",
+    "offset": 0,
+    "size": 10
+  },
+  {
+    "op": "submit",
+    "ticket": "copy",
+    "queue": "transfer",
+    "view": "to",
+    "offset": 0,
+    "source": "from",
+    "source_offset": 0,
+    "size": 8,
+    "after": []
+  },
+  {
+    "op": "publish_copy",
+    "ticket": "copy",
+    "view": "to",
+    "expect": "pending"
+  },
+  {
+    "op": "free",
+    "name": "src"
+  },
+  {
+    "op": "alloc",
+    "name": "src",
+    "size": 10
+  },
+  {
+    "op": "map",
+    "view": "from",
+    "name": "src",
+    "offset": 1,
+    "size": 8
+  },
+  {
+    "op": "cpu_write",
+    "view": "from",
+    "offset": 0,
+    "data": "3031323334353637"
+  },
+  {
+    "op": "step",
+    "queue": "transfer",
+    "expect": "copy"
+  },
+  {
+    "op": "read",
+    "view": "to",
+    "offset": 0,
+    "size": 8,
+    "expect": "1011121314151617"
+  },
+  {
+    "op": "publish_copy",
+    "ticket": "copy",
+    "view": "to",
+    "expect": "published"
+  },
+  {
+    "op": "read_alias",
+    "view": "to",
+    "expect": [
+      "src",
+      1,
+      1,
+      8
+    ]
+  },
+  {
+    "op": "read",
+    "view": "from",
+    "offset": 0,
+    "size": 8,
+    "expect": "3031323334353637"
+  }
+]

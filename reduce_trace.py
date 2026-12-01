@@ -21,6 +21,7 @@ class ReadFailure:
     observed_sources: tuple
     writer_bindings: tuple
     rebindings: tuple
+    copy_sources: tuple
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,10 @@ def _read_failure(trace, events, mismatch):
     read = next(item for item in timeline if item["event"] == mismatch.event_number)
     by_event = {entry["event"]: entry for entry in timeline}
     by_ticket = {entry["ticket"]: entry for entry in timeline if entry["kind"] == "submit"}
+    maps_by_view = {}
+    for entry in timeline:
+        if entry["kind"] == "map":
+            maps_by_view.setdefault(entry["view"], []).append(entry)
 
     def original(number):
         return events[number - 1]
@@ -51,26 +56,44 @@ def _read_failure(trace, events, mismatch):
     sources = []
     bindings = []
     rebindings = {}
+    copy_sources = []
+    visited = set()
+
+    def remember_binding(entry, start, stop):
+        bindings.append((original(start), original(entry["mapping_event"]), entry["backing"],
+                         entry["offset"], entry["size"]))
+        for change in maps_by_view.get(entry["view"], ()):
+            if start < change["event"] < stop:
+                rebindings[original(change["event"])] = (change["view"], change["backing"],
+                                                        change["offset"], change["size"])
+
     for span in read["sources"]:
-        number = span["event"]
+        sources.append((original(span["event"]), span["offset"], span["size"]))
+
+    work = [span["event"] for span in reversed(read["sources"])]
+    while work:
+        number = work.pop()
+        if number in visited:
+            continue
+        visited.add(number)
         source = by_event[number]
-        sources.append((original(number), span["offset"], span["size"]))
         if source["kind"] == "retire":
             submit = by_ticket[source["ticket"]]
-            bindings.append((original(submit["event"]), original(submit["mapping_event"]),
-                             submit["backing"], submit["offset"], submit["size"]))
-            for change in timeline:
-                if (change["kind"] == "map" and change["view"] == submit["view"]
-                        and submit["event"] < change["event"] < number):
-                    rebindings[original(change["event"])] = (change["view"], change["backing"],
-                                                            change["offset"], change["size"])
+            remember_binding(submit, submit["event"], number)
+            copied = source.get("copy_from")
+            if copied is not None:
+                remember_binding(copied, submit["event"], number)
+                for span in copied["writers"]:
+                    copy_sources.append((original(number), original(span["event"]),
+                                         span["offset"], span["size"]))
+                work.extend(span["event"] for span in reversed(copied["writers"]))
         elif source["kind"] == "cpu_write":
-            bindings.append((original(number), original(source["mapping_event"]),
-                             source["backing"], source["offset"], source["size"]))
+            remember_binding(source, number, number)
     return ReadFailure(original(mismatch.event_number), mismatch.subject, mismatch.expected,
                        mismatch.actual, original(read["mapping_event"]), read["backing"],
                        read["data"], tuple(sources), tuple(bindings),
-                       tuple((event, *rebindings[event]) for event in sorted(rebindings)))
+                       tuple((event, *rebindings[event]) for event in sorted(rebindings)),
+                       tuple(copy_sources))
 
 
 def reduce_trace(trace, *, replay=compare, keep=(), max_checks=256):
@@ -108,6 +131,7 @@ def reduce_trace(trace, *, replay=compare, keep=(), max_checks=256):
     for event, mapping, *_ in failure.writer_bindings:
         pinned.update((event, mapping))
     pinned.update(event for event, *_ in failure.rebindings)
+    pinned.update(source for _, source, _, _ in failure.copy_sources)
 
     granularity = 2
     seen = {current}

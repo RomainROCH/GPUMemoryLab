@@ -26,6 +26,8 @@ class Metrics:
     transferred: int = 0
     transfers: int = 0
     blocked_steps: int = 0
+    device_copy_bytes: int = 0
+    device_copies: int = 0
 
     def copy_to_cpu(self, size):
         self.transferred += size
@@ -46,6 +48,9 @@ class Eager:
         self.data[offset:offset + len(data)] = data
 
     def read(self, offset, size, metrics):
+        return bytes(self.data[offset:offset + size])
+
+    def device_read(self, offset, size):
         return bytes(self.data[offset:offset + size])
 
     def snapshot(self):
@@ -89,6 +94,9 @@ class Deferred:
         self.dirty &= ~self.mask(offset, size)
         return bytes(self.cpu[offset:offset + size])
 
+    def device_read(self, offset, size):
+        return bytes(self.gpu[offset:offset + size])
+
     def snapshot(self):
         return bytes(self.gpu)
 
@@ -105,6 +113,28 @@ class Allocation:
         return self.name, self.generation
 
 
+@dataclass(frozen=True)
+class CopySource:
+    target: Allocation
+    offset: int
+    size: int
+    view: str
+    view_offset: int
+    mapping_event: int
+
+    def describe(self):
+        return {"backing": self.target.key, "offset": self.offset, "size": self.size,
+                "view": self.view, "mapping_event": self.mapping_event}
+
+
+@dataclass
+class CopyReceipt:
+    destination: tuple | None
+    origin: tuple
+    whole: bool
+    published: bool = False
+
+
 @dataclass
 class Submission:
     ticket: str
@@ -113,6 +143,16 @@ class Submission:
     data: bytes
     view: str | None
     view_offset: int
+    source: CopySource | None = None
+    whole: bool = False
+
+    @property
+    def size(self):
+        return self.source.size if self.source else len(self.data)
+
+
+def _overlap(first, length, second, other_length):
+    return first < second + other_length and second < first + length
 
 
 def _identifier(value, label):
@@ -172,6 +212,7 @@ class Simulator:
         self.queues = {}
         self.inflight = {}
         self.completed = set()
+        self.copy_receipts = {}
         self.observations = []
         self.retired_targets = []
         self.timeline = []
@@ -189,6 +230,7 @@ class Simulator:
         handlers = {
             "alloc": self.alloc, "map": self.map, "free": self.free, "submit": self.submit,
             "step": self.step, "cpu_write": self.cpu_write, "read": self.read,
+            "publish_copy": self.publish_copy, "read_alias": self.read_alias,
         }
         for self.event_number, item in enumerate(self.trace, 1):
             try:
@@ -217,6 +259,7 @@ class Simulator:
     def free(self, name):
         _identifier(name, "allocation name")
         target = self.allocations.pop(name)
+        self.invalidate_copies(target, 0, target.size)
         self.views = {view: entry for view, entry in self.views.items() if entry[0] is not target}
         self.record("free", backing=target.key)
 
@@ -250,33 +293,66 @@ class Simulator:
 
     def overlapping_writes(self, target, offset, size):
         for job in self.inflight.values():
-            if (job.target is target and job.offset < offset + size
-                    and offset < job.offset + len(job.data)):
+            if job.target is target and _overlap(offset, size, job.offset, job.size):
                 yield job
 
-    def submit(self, ticket, queue, after=(), view=None, offset=0, data=None):
+    def overlapping_reads(self, target, offset, size):
+        for job in self.inflight.values():
+            source = job.source
+            if (source is not None and source.target is target
+                    and _overlap(offset, size, source.offset, source.size)):
+                yield job
+
+    def check_order(self, job):
+        def unordered(jobs):
+            return next((other for other in jobs
+                         if not self.depends_on(job.ticket, other.ticket)
+                         and not self.depends_on(other.ticket, job.ticket)), None)
+
+        previous = unordered(self.overlapping_writes(job.target, job.offset, job.size))
+        if previous is not None:
+            raise TraceError(f"unordered GPU writes {previous.ticket!r} and {job.ticket!r} "
+                             f"overlap on {job.target.key!r}")
+        previous = unordered(self.overlapping_reads(job.target, job.offset, job.size))
+        if previous is None and job.source is not None:
+            source = job.source
+            previous = unordered(self.overlapping_writes(source.target, source.offset, source.size))
+        if previous is not None:
+            raise TraceError(f"unordered GPU read and write between {previous.ticket!r} and {job.ticket!r}")
+
+    def submit(self, ticket, queue, after=(), view=None, offset=0, data=None, source=None,
+               source_offset=0, size=None):
         target = None
         absolute = 0
         payload = b""
-        if view is not None:
+        copy_source = None
+        whole = False
+        if source is not None:
+            if view is None or data is not None or size is None:
+                raise TraceError("a copy requires source, destination, and size")
+            origin, origin_offset = self.resolve(source, source_offset, size)
+            target, absolute = self.resolve(view, offset, size)
+            if origin is target and _overlap(origin_offset, size, absolute, size):
+                raise TraceError("copy ranges overlap on the same backing")
+            copy_source = CopySource(origin, origin_offset, size, source, source_offset,
+                                     self.views[source][3])
+            whole = (offset == source_offset == 0 and size == self.views[source][2] == self.views[view][2])
+        elif size is not None or source_offset != 0:
+            raise TraceError("copy size and source offset require a source")
+        elif view is not None:
             payload = _payload(data)
             target, absolute = self.resolve(view, offset, len(payload))
-            for previous in self.overlapping_writes(target, absolute, len(payload)):
-                if not (self.depends_on(ticket, previous.ticket)
-                        or self.depends_on(previous.ticket, ticket)):
-                    raise TraceError(
-                        f"unordered GPU writes {previous.ticket!r} and {ticket!r} "
-                        f"overlap on {target.key!r}"
-                    )
         elif data is not None or offset != 0:
             raise TraceError("a write requires a view")
-        job = Submission(ticket, target, absolute, payload, view, offset)
+        job = Submission(ticket, target, absolute, payload, view, offset, copy_source, whole)
+        if target is not None:
+            self.check_order(job)
         self.inflight[ticket] = job
         self.queues.setdefault(queue, deque()).append(ticket)
         self.record("submit", queue=queue, ticket=ticket, dependencies=self.edges[ticket],
                     view=view, backing=target.key if target else None,
                     mapping_event=self.views[view][3] if target else None,
-                    offset=absolute, size=len(payload))
+                    offset=absolute, size=job.size, copy_from=copy_source.describe() if copy_source else None)
 
     def step(self, queue, expect=None):
         _identifier(queue, "queue")
@@ -292,18 +368,84 @@ class Simulator:
                 result = "blocked"
             else:
                 job = self.inflight.pop(fifo.popleft())
+                copy_from = None
+                if self.explain and job.source is not None:
+                    source = job.source
+                    copy_from = source.describe()
+                    copy_from["writers"] = self.read_sources(source.target.key, source.offset, source.size)
                 if job.target is not None:
                     self.finish_write(job)
                 self.completed.add(ticket)
                 self.record("retire", queue=queue, ticket=ticket,
                             backing=job.target.key if job.target else None,
-                            offset=job.offset, size=len(job.data))
+                            offset=job.offset, size=job.size, copy_from=copy_from)
                 result = ticket
         self.observe("step", queue, result, expect)
 
+    def copy_bytes(self, job):
+        source = job.source
+        return source.target.memory.device_read(source.offset, source.size)
+
     def finish_write(self, pending):
-        pending.target.memory.gpu_write(pending.offset, pending.data, self.metrics)
-        self.retired_targets.append(pending.target.key)
+        target = pending.target
+        self.invalidate_copies(target, pending.offset, pending.size)
+        data = pending.data
+        if pending.source is not None:
+            source = pending.source
+            data = self.copy_bytes(pending)
+            alive = self.allocations.get(target.name) is target
+            self.copy_receipts[pending.ticket] = CopyReceipt(
+                (target.key, pending.offset, pending.size) if alive and pending.whole else None,
+                (*source.target.key, source.offset, source.size),
+                pending.whole,
+            )
+            self.metrics.device_copy_bytes += pending.size
+            self.metrics.device_copies += 1
+        target.memory.gpu_write(pending.offset, data, self.metrics)
+        self.retired_targets.append(target.key)
+
+    def invalidate_copies(self, target, offset, size):
+        for receipt in self.copy_receipts.values():
+            if receipt.destination is not None:
+                backing, start, length = receipt.destination
+                if backing == target.key and _overlap(offset, size, start, length):
+                    receipt.destination = None
+
+    def view_range(self, view):
+        _identifier(view, "view")
+        target, offset, size, _ = self.views[view]
+        return target.key, offset, size
+
+    def publish_copy(self, ticket, view, expect=None):
+        _identifier(ticket, "ticket")
+        region = self.view_range(view)
+        pending = self.inflight.get(ticket)
+        if pending is not None and pending.source is not None:
+            result = "pending"
+        else:
+            receipt = self.copy_receipts.get(ticket)
+            if receipt is None:
+                raise TraceError(f"ticket {ticket!r} is not a buffer copy")
+            if not receipt.whole:
+                result = "partial"
+            elif receipt.destination != region:
+                result = "stale"
+            elif next(self.overlapping_writes(self.views[view][0], *region[1:]), None) is not None:
+                result = "pending"
+            else:
+                receipt.published = True
+                result = "published"
+        self.observe("publish", f"{ticket} through {view}", result, expect)
+        self.record("publish", ticket=ticket, view=view, backing=region[0], result=result)
+
+    def read_alias(self, view, expect=None):
+        region = self.view_range(view)
+        result = next((list(receipt.origin) for receipt in self.copy_receipts.values()
+                       if receipt.published and receipt.destination == region), "absent")
+        if result != "absent" and next(self.overlapping_writes(self.views[view][0], *region[1:]), None) is not None:
+            result = "pending"
+        self.observe("alias", view, result, expect)
+        self.record("alias", view=view, backing=region[0], origin=result)
 
     def check_cpu_access(self, target, offset, size):
         write = next(self.overlapping_writes(target, offset, size), None)
@@ -316,6 +458,10 @@ class Simulator:
         payload = _payload(data)
         target, absolute = self.resolve(view, offset, len(payload))
         self.check_cpu_access(target, absolute, len(payload))
+        pending = next(self.overlapping_reads(target, absolute, len(payload)), None)
+        if pending is not None:
+            raise TraceError(f"CPU access overlaps pending GPU read {pending.ticket!r} on {target.key!r}")
+        self.invalidate_copies(target, absolute, len(payload))
         target.memory.cpu_write(absolute, payload)
         if self.explain:
             self.record("cpu_write", view=view, backing=target.key, offset=absolute, size=len(payload),

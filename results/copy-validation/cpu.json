@@ -1,0 +1,152 @@
+{
+  "python": "3.12.10",
+  "os": "Windows-11-10.0.26100-SP0",
+  "source_sha256_utf8_lf": {
+    "gpumemorylab.py": "152b9453ede04f98c724a3bf273e1bd07222c48d947563be74a4f683cc88e810",
+    "reduce_trace.py": "958e1213d071f9b22db45ebd728102d34676a056c3c7e2e3f1a6ce2319beb3b0",
+    "placement_probe.py": "4142fa1bda5908f1774238d5f841f2404845baeb9c4469adcf96225edccb71d0",
+    "test_copies.py": "f211ce6dcee18af015f00c25e20952227a05848f30755799c989f93b6fc22917"
+  },
+  "reduction": {
+    "input_events": 57,
+    "output": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      47,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54
+    ],
+    "evaluations": 30,
+    "replay_calls": 39,
+    "one_minimal": true,
+    "expected": "1011121314151617",
+    "actual": "3031323334353637",
+    "source_writers": [
+      [
+        53,
+        5,
+        1,
+        8
+      ]
+    ]
+  },
+  "placement": [
+    {
+      "budget": 0,
+      "new_reads": 3,
+      "refusals": 2,
+      "peak_local_bytes": 0,
+      "upload_bytes": 0,
+      "local_consumer_bytes": 0,
+      "system_consumer_bytes": 16,
+      "blocked_steps": 1,
+      "cpu_readback_bytes": 16,
+      "verified_reads": 4
+    },
+    {
+      "budget": 4,
+      "new_reads": 3,
+      "refusals": 1,
+      "peak_local_bytes": 4,
+      "upload_bytes": 4,
+      "local_consumer_bytes": 4,
+      "system_consumer_bytes": 12,
+      "blocked_steps": 1,
+      "cpu_readback_bytes": 16,
+      "verified_reads": 4
+    },
+    {
+      "budget": 8,
+      "new_reads": 3,
+      "refusals": 0,
+      "peak_local_bytes": 8,
+      "upload_bytes": 8,
+      "local_consumer_bytes": 16,
+      "system_consumer_bytes": 0,
+      "blocked_steps": 1,
+      "cpu_readback_bytes": 16,
+      "verified_reads": 4
+    }
+  ],
+  "reuse_sweep": [
+    {
+      "budget": 0,
+      "new_reads": 1,
+      "refusals": 2,
+      "peak_local_bytes": 0,
+      "upload_bytes": 0,
+      "local_consumer_bytes": 0,
+      "system_consumer_bytes": 8,
+      "blocked_steps": 1,
+      "cpu_readback_bytes": 8,
+      "verified_reads": 2
+    },
+    {
+      "budget": 4,
+      "new_reads": 1,
+      "refusals": 1,
+      "peak_local_bytes": 4,
+      "upload_bytes": 4,
+      "local_consumer_bytes": 4,
+      "system_consumer_bytes": 4,
+      "blocked_steps": 1,
+      "cpu_readback_bytes": 8,
+      "verified_reads": 2
+    },
+    {
+      "budget": 8,
+      "new_reads": 1,
+      "refusals": 0,
+      "peak_local_bytes": 8,
+      "upload_bytes": 8,
+      "local_consumer_bytes": 8,
+      "system_consumer_bytes": 0,
+      "blocked_steps": 1,
+      "cpu_readback_bytes": 8,
+      "verified_reads": 2
+    },
+    {
+      "budget": 0,
+      "new_reads": 16,
+      "refusals": 2,
+      "peak_local_bytes": 0,
+      "upload_bytes": 0,
+      "local_consumer_bytes": 0,
+      "system_consumer_bytes": 68,
+      "blocked_steps": 1,
+      "cpu_readback_bytes": 68,
+      "verified_reads": 17
+    },
+    {
+      "budget": 4,
+      "new_reads": 16,
+      "refusals": 1,
+      "peak_local_bytes": 4,
+      "upload_bytes": 4,
+      "local_consumer_bytes": 4,
+      "system_consumer_bytes": 64,
+      "blocked_steps": 1,
+      "cpu_readback_bytes": 68,
+      "verified_reads": 17
+    },
+    {
+      "budget": 8,
+      "new_reads": 16,
+      "refusals": 0,
+      "peak_local_bytes": 8,
+      "upload_bytes": 8,
+      "local_consumer_bytes": 68,
+      "system_consumer_bytes": 0,
+      "blocked_steps": 1,
+      "cpu_readback_bytes": 68,
+      "verified_reads": 17
+    }
+  ]
+}
