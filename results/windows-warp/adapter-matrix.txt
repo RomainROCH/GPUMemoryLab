@@ -1,0 +1,217 @@
+source_sha256_utf8_lf=396dc7676d0cd3377835cdb83646930e14525d07665e4612c34590934e4f00e8
+Windows 10.0.26100, build 26100
+SDK 10.0.26100.0
+cl /W4 /WX /EHsc /std:c++20 /O2 /MT warp_overlap.cpp /link d3d12.lib dxgi.lib
+driver Intel(R) HD Graphics 530 = 31.0.101.2115
+driver NVIDIA GeForce GTX 970M = 32.0.15.8253
+d3d12.dll = 10.0.26100.9818 (WinBuild.160101.0800)
+D3D12Core.dll = 10.0.26100.9818 (WinBuild.160101.0800)
+d3d10warp.dll = 10.0.26100.9818 (WinBuild.160101.0800)
+
+> warp_overlap --list-adapters
+adapter_index=0 adapter=Intel(R) HD Graphics 530 vendor=0x8086 device=0x191b
+adapter_index=1 adapter=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+exit=0
+
+> warp_overlap --adapter 0 --probe
+adapter=hardware description=Intel(R) HD Graphics 530 vendor=0x8086 device=0x191b
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=0 feature_hr=0x00000000 omit_flag=0
+skip=existing_heaps_unsupported
+exit=77
+
+> warp_overlap --adapter 0 --two-queues
+adapter=hardware description=Intel(R) HD Graphics 530 vendor=0x8086 device=0x191b
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=0 feature_hr=0x00000000 omit_flag=0
+skip=existing_heaps_unsupported
+exit=77
+
+> warp_overlap --adapter 1 --probe
+adapter=hardware description=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+feature_level=0xc100 feature_level_hr=0x00000000 uma=0 cache_coherent_uma=0 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+exit=0
+
+> warp_overlap --probe
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+exit=0
+
+> warp_overlap --adapter 0x1
+Check failed at Expected a decimal adapter index
+exit=1
+
+> warp_overlap --adapter 9999
+EnumAdapters1: 0x887a0002
+Check failed at EnumAdapters1
+exit=1
+
+> warp_overlap
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=1
+cpu_to_warp=101112131415161700000000 PASS
+warp_readback=10111213a0a1a2a3a4a5a6a7 PASS
+warp_to_cpu=10111213a0a1a2a3a4a5a6a7 PASS
+exit=0
+
+> warp_overlap --shift-write
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=1
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=1
+cpu_to_warp=101112131415161700000000 PASS
+warp_readback=1011121314a0a1a2a3a4a5a6 FAIL
+warp_to_cpu=1011121314a0a1a2a3a4a5a6 FAIL
+exit=2
+
+> warp_overlap --omit-cross-adapter
+CreatePlacedResource: 0x80070057
+Check failed at CreatePlacedResource
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=1
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+exit=1
+
+> warp_overlap --two-queues
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_warp=101112131415161700000000 PASS
+warp_readback=10111213a0a1a2a3a4a5a6a7 PASS
+warp_to_cpu=10111213a0a1a2a3a4a5a6a7 PASS
+exit=0
+
+> warp_overlap --two-queues --reuse-address
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_warp=101112131415161700000000 PASS
+warp_readback=10111213a0a1a2a3a4a5a6a7 PASS
+warp_to_cpu=10111213a0a1a2a3a4a5a6a7 PASS
+recommitted_bytes_zero=PASS
+generation=2 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_warp=505152535455565700000000 PASS
+warp_readback=50515253e0e1e2e3e4e5e6e7 PASS
+warp_to_cpu=50515253e0e1e2e3e4e5e6e7 PASS
+exit=0
+
+> warp_overlap --two-queues --reuse-address --shift-write
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_warp=101112131415161700000000 PASS
+warp_readback=10111213a0a1a2a3a4a5a6a7 PASS
+warp_to_cpu=10111213a0a1a2a3a4a5a6a7 PASS
+recommitted_bytes_zero=PASS
+generation=2 shift=1
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_warp=505152535455565700000000 PASS
+warp_readback=5051525354e0e1e2e3e4e5e6 FAIL
+warp_to_cpu=5051525354e0e1e2e3e4e5e6 FAIL
+exit=2
+
+> warp_overlap --adapter 1
+adapter=hardware description=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+feature_level=0xc100 feature_level_hr=0x00000000 uma=0 cache_coherent_uma=0 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=1
+cpu_to_gpu=101112131415161700000000 PASS
+gpu_readback=10111213a0a1a2a3a4a5a6a7 PASS
+gpu_to_cpu=10111213a0a1a2a3a4a5a6a7 PASS
+exit=0
+
+> warp_overlap --adapter 1 --shift-write
+adapter=hardware description=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+feature_level=0xc100 feature_level_hr=0x00000000 uma=0 cache_coherent_uma=0 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=1
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=1
+cpu_to_gpu=101112131415161700000000 PASS
+gpu_readback=1011121314a0a1a2a3a4a5a6 FAIL
+gpu_to_cpu=1011121314a0a1a2a3a4a5a6 FAIL
+exit=2
+
+> warp_overlap --adapter 1 --omit-cross-adapter
+CreatePlacedResource: 0x80070057
+Check failed at CreatePlacedResource
+adapter=hardware description=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+feature_level=0xc100 feature_level_hr=0x00000000 uma=0 cache_coherent_uma=0 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=1
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+exit=1
+
+> warp_overlap --adapter 1 --two-queues
+adapter=hardware description=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+feature_level=0xc100 feature_level_hr=0x00000000 uma=0 cache_coherent_uma=0 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_gpu=101112131415161700000000 PASS
+gpu_readback=10111213a0a1a2a3a4a5a6a7 PASS
+gpu_to_cpu=10111213a0a1a2a3a4a5a6a7 PASS
+exit=0
+
+> warp_overlap --adapter 1 --two-queues --reuse-address
+adapter=hardware description=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+feature_level=0xc100 feature_level_hr=0x00000000 uma=0 cache_coherent_uma=0 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_gpu=101112131415161700000000 PASS
+gpu_readback=10111213a0a1a2a3a4a5a6a7 PASS
+gpu_to_cpu=10111213a0a1a2a3a4a5a6a7 PASS
+recommitted_bytes_zero=PASS
+generation=2 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_gpu=505152535455565700000000 PASS
+gpu_readback=50515253e0e1e2e3e4e5e6e7 PASS
+gpu_to_cpu=50515253e0e1e2e3e4e5e6e7 PASS
+exit=0
+
+> warp_overlap --adapter 1 --two-queues --reuse-address --shift-write
+adapter=hardware description=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+feature_level=0xc100 feature_level_hr=0x00000000 uma=0 cache_coherent_uma=0 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_gpu=101112131415161700000000 PASS
+gpu_readback=10111213a0a1a2a3a4a5a6a7 PASS
+gpu_to_cpu=10111213a0a1a2a3a4a5a6a7 PASS
+recommitted_bytes_zero=PASS
+generation=2 shift=1
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_gpu=505152535455565700000000 PASS
+gpu_readback=5051525354e0e1e2e3e4e5e6 FAIL
+gpu_to_cpu=5051525354e0e1e2e3e4e5e6 FAIL
+exit=2

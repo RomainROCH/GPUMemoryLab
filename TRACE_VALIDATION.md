@@ -46,7 +46,7 @@ The suite enumerates every order of a GPU step attempt, a later producer
 submission, producer retirement and a disjoint CPU read, fixing producer
 submission before retirement. The remap case adds a fifth event. Crossing the
 orders with presence or absence of the partial CPU overwrite gives
-`2 × (4!/2 + 5!/2) = 144` cases. The trusted outcomes are specified as
+`2 Ã— (4!/2 + 5!/2) = 144` cases. The trusted outcomes are specified as
 literal bytes and expected queue outcomes. The wrong-offset control must
 fail in all 144 cases. A control that re-resolves the view at retirement
 must fail in the 110 cases where remapping happens before that retirement,
@@ -131,11 +131,7 @@ that report `SHARED_CROSS_ADAPTER`. Keep its result separate on other heaps.
 The recorded run used SDK 10.0.26100.0, MSVC 19.44.35228, system WARP
 10.0.26100.9818 and no debug layer. The [raw log](results/windows-warp/overlap.txt)
 includes the source digest and capability fields. These checks cover one
-queue and explicit fence visibility. Driver coverage, Windows 10 LTSC,
-physical adapters, sparse bindings and GPU throughput remain unmeasured.
+queue and explicit fence visibility. This initial WARP run did not cover physical adapters, Windows 10 LTSC,
+sparse bindings, or GPU throughput.
 
-The next useful native comparison would run the same bytes and wrong-offset
-control on an adapter reporting support for existing heaps, then separately
-record a capability skip from an adapter that reports no support. Share only
-the OS build, adapter family, driver/runtime versions, capability result,
-exit and observed bytes. [OpenExistingHeapFromAddress](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12device3-openexistingheapfromaddress) · [D3D12 resource flags](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_resource_flags)
+The [adapter matrix](ADAPTER_VALIDATION.md) applies the same controls on physical hardware and adds two-queue ordering and address reuse.
