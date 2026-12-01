@@ -1,0 +1,297 @@
+{
+  "source_sha256_utf8_lf": {
+    "gpumemorylab.py": "011c89a6466485510d3c48b7bcae95ddda88705f7ae9097ac5428b2d35c34407",
+    "resource_states.py": "a78a1c4bf2f5342933e6ded7ac18d949e2a89ae616cfca2240224641ee8252e5",
+    "test_resource_states.py": "4b98786d1405c8047016ece3cdb35cbaf9b4ad36336ebfca976391c504f3507d",
+    "examples/resource-state-handoff.json": "b950a5ce1929d919df86b4e951ecbca90c16d41efdf50d840b23b6696336fc89",
+    "examples/resource-state-stale-wrapper.json": "50e55fd1a43147d35eb5f365322fd99942cc25113e284e09fc621dd5129d7c57"
+  },
+  "accepted": {
+    "exit": 0,
+    "result": {
+      "pending": [],
+      "retained": {},
+      "timeline": [
+        {
+          "event": 1,
+          "kind": "alloc",
+          "backing": [
+            "pool",
+            1
+          ],
+          "size": 65536
+        },
+        {
+          "event": 2,
+          "kind": "map",
+          "view": "left",
+          "backing": [
+            "pool",
+            1
+          ],
+          "offset": 20,
+          "size": 8,
+          "previous_mapping_event": null
+        },
+        {
+          "event": 3,
+          "kind": "map",
+          "view": "right",
+          "backing": [
+            "pool",
+            1
+          ],
+          "offset": 24,
+          "size": 8,
+          "previous_mapping_event": null
+        },
+        {
+          "event": 4,
+          "kind": "map",
+          "view": "readback",
+          "backing": [
+            "pool",
+            1
+          ],
+          "offset": 20,
+          "size": 12,
+          "previous_mapping_event": null
+        },
+        {
+          "event": 5,
+          "kind": "prepare_states",
+          "ticket": "initial-read",
+          "commands": 3
+        },
+        {
+          "event": 6,
+          "kind": "prepare_states",
+          "ticket": "write",
+          "commands": 3
+        },
+        {
+          "event": 7,
+          "kind": "prepare_states",
+          "ticket": "final-read",
+          "commands": 2
+        },
+        {
+          "event": 8,
+          "kind": "submit",
+          "queue": "direct",
+          "ticket": "initial-read",
+          "dependencies": [],
+          "view": null,
+          "backing": null,
+          "mapping_event": null,
+          "offset": 0,
+          "size": 0,
+          "copy_from": null
+        },
+        {
+          "event": 8,
+          "kind": "validated_states",
+          "ticket": "initial-read",
+          "queue": "direct",
+          "resources": [
+            {
+              "view": "left",
+              "backing": [
+                "pool",
+                1
+              ],
+              "mapping_event": 2,
+              "op": "barrier",
+              "offset": 0,
+              "size": 65536,
+              "before": "COMMON",
+              "after": "COPY_SOURCE"
+            },
+            {
+              "view": "readback",
+              "backing": [
+                "pool",
+                1
+              ],
+              "mapping_event": 4,
+              "op": "access",
+              "offset": 20,
+              "size": 12,
+              "before": "COPY_SOURCE",
+              "after": "COPY_SOURCE"
+            },
+            {
+              "view": "right",
+              "backing": [
+                "pool",
+                1
+              ],
+              "mapping_event": 3,
+              "op": "barrier",
+              "offset": 0,
+              "size": 65536,
+              "before": "COPY_SOURCE",
+              "after": "COMMON"
+            }
+          ]
+        },
+        {
+          "event": 9,
+          "kind": "retire",
+          "queue": "direct",
+          "ticket": "initial-read",
+          "backing": null,
+          "offset": 0,
+          "size": 0,
+          "copy_from": null
+        },
+        {
+          "event": 10,
+          "kind": "submit",
+          "queue": "direct",
+          "ticket": "final-read",
+          "dependencies": [
+            "write",
+            "initial-read"
+          ],
+          "view": null,
+          "backing": null,
+          "mapping_event": null,
+          "offset": 0,
+          "size": 0,
+          "copy_from": null
+        },
+        {
+          "event": 10,
+          "kind": "validated_states",
+          "ticket": "final-read",
+          "queue": "direct",
+          "resources": [
+            {
+              "view": "right",
+              "backing": [
+                "pool",
+                1
+              ],
+              "mapping_event": 3,
+              "op": "barrier",
+              "offset": 0,
+              "size": 65536,
+              "before": "COMMON",
+              "after": "COPY_SOURCE"
+            },
+            {
+              "view": "readback",
+              "backing": [
+                "pool",
+                1
+              ],
+              "mapping_event": 4,
+              "op": "access",
+              "offset": 20,
+              "size": 12,
+              "before": "COPY_SOURCE",
+              "after": "COPY_SOURCE"
+            }
+          ]
+        },
+        {
+          "event": 11,
+          "kind": "blocked",
+          "queue": "direct",
+          "head": "final-read",
+          "waiting_for": [
+            "write"
+          ]
+        },
+        {
+          "event": 12,
+          "kind": "submit",
+          "queue": "copy",
+          "ticket": "write",
+          "dependencies": [
+            "initial-read"
+          ],
+          "view": null,
+          "backing": null,
+          "mapping_event": null,
+          "offset": 0,
+          "size": 0,
+          "copy_from": null
+        },
+        {
+          "event": 12,
+          "kind": "validated_states",
+          "ticket": "write",
+          "queue": "copy",
+          "resources": [
+            {
+              "view": "right",
+              "backing": [
+                "pool",
+                1
+              ],
+              "mapping_event": 3,
+              "op": "barrier",
+              "offset": 0,
+              "size": 65536,
+              "before": "COMMON",
+              "after": "COPY_DEST"
+            },
+            {
+              "view": "right",
+              "backing": [
+                "pool",
+                1
+              ],
+              "mapping_event": 3,
+              "op": "access",
+              "offset": 24,
+              "size": 8,
+              "before": "COPY_DEST",
+              "after": "COPY_DEST"
+            },
+            {
+              "view": "left",
+              "backing": [
+                "pool",
+                1
+              ],
+              "mapping_event": 2,
+              "op": "barrier",
+              "offset": 0,
+              "size": 65536,
+              "before": "COPY_DEST",
+              "after": "COMMON"
+            }
+          ]
+        },
+        {
+          "event": 13,
+          "kind": "retire",
+          "queue": "copy",
+          "ticket": "write",
+          "backing": null,
+          "offset": 0,
+          "size": 0,
+          "copy_from": null
+        },
+        {
+          "event": 14,
+          "kind": "retire",
+          "queue": "direct",
+          "ticket": "final-read",
+          "backing": null,
+          "offset": 0,
+          "size": 0,
+          "copy_from": null
+        }
+      ]
+    }
+  },
+  "rejected": {
+    "exit": 1,
+    "error": "event 5: 'stale' command 2 via 'right' on ('pool', 1): barrier needs before COMMON, tracked state is COPY_DEST"
+  },
+  "native_reference_commit": "cf49aada3eeddcc5eeeec97be15b549df2d1c849"
+}

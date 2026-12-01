@@ -106,7 +106,7 @@ class Allocation:
     name: str
     generation: int
     size: int
-    memory: Eager | Deferred
+    memory: Eager | Deferred | None
 
     @property
     def key(self):
@@ -226,12 +226,14 @@ class Simulator:
         if self.explain:
             self.timeline.append({"event": self.event_number, "kind": kind, **details})
 
-    def run(self):
-        handlers = {
+    def event_handlers(self):
+        return {
             "alloc": self.alloc, "map": self.map, "free": self.free, "submit": self.submit,
             "step": self.step, "cpu_write": self.cpu_write, "read": self.read,
             "publish_copy": self.publish_copy, "read_alias": self.read_alias,
         }
+    def run(self):
+        handlers = self.event_handlers()
         for self.event_number, item in enumerate(self.trace, 1):
             try:
                 op = item["op"]

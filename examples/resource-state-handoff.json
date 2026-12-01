@@ -1,0 +1,133 @@
+[
+  {
+    "op": "alloc",
+    "name": "pool",
+    "size": 65536
+  },
+  {
+    "op": "map",
+    "view": "left",
+    "name": "pool",
+    "offset": 20,
+    "size": 8
+  },
+  {
+    "op": "map",
+    "view": "right",
+    "name": "pool",
+    "offset": 24,
+    "size": 8
+  },
+  {
+    "op": "map",
+    "view": "readback",
+    "name": "pool",
+    "offset": 20,
+    "size": 12
+  },
+  {
+    "op": "prepare_states",
+    "ticket": "initial-read",
+    "commands": [
+      {
+        "op": "barrier",
+        "view": "left",
+        "before": "COMMON",
+        "after": "COPY_SOURCE"
+      },
+      {
+        "op": "access",
+        "view": "readback",
+        "state": "COPY_SOURCE"
+      },
+      {
+        "op": "barrier",
+        "view": "right",
+        "before": "COPY_SOURCE",
+        "after": "COMMON"
+      }
+    ]
+  },
+  {
+    "op": "prepare_states",
+    "ticket": "write",
+    "commands": [
+      {
+        "op": "barrier",
+        "view": "right",
+        "before": "COMMON",
+        "after": "COPY_DEST"
+      },
+      {
+        "op": "access",
+        "view": "right",
+        "state": "COPY_DEST"
+      },
+      {
+        "op": "barrier",
+        "view": "left",
+        "before": "COPY_DEST",
+        "after": "COMMON"
+      }
+    ]
+  },
+  {
+    "op": "prepare_states",
+    "ticket": "final-read",
+    "commands": [
+      {
+        "op": "barrier",
+        "view": "right",
+        "before": "COMMON",
+        "after": "COPY_SOURCE"
+      },
+      {
+        "op": "access",
+        "view": "readback",
+        "state": "COPY_SOURCE"
+      }
+    ]
+  },
+  {
+    "op": "submit",
+    "ticket": "initial-read",
+    "queue": "direct",
+    "after": []
+  },
+  {
+    "op": "step",
+    "queue": "direct",
+    "expect": "initial-read"
+  },
+  {
+    "op": "submit",
+    "ticket": "final-read",
+    "queue": "direct",
+    "after": [
+      "write"
+    ]
+  },
+  {
+    "op": "step",
+    "queue": "direct",
+    "expect": "blocked"
+  },
+  {
+    "op": "submit",
+    "ticket": "write",
+    "queue": "copy",
+    "after": [
+      "initial-read"
+    ]
+  },
+  {
+    "op": "step",
+    "queue": "copy",
+    "expect": "write"
+  },
+  {
+    "op": "step",
+    "queue": "direct",
+    "expect": "final-read"
+  }
+]

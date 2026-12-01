@@ -1,0 +1,50 @@
+[
+  {
+    "op": "alloc",
+    "name": "pool",
+    "size": 32
+  },
+  {
+    "op": "map",
+    "view": "left",
+    "name": "pool",
+    "offset": 0,
+    "size": 16
+  },
+  {
+    "op": "map",
+    "view": "right",
+    "name": "pool",
+    "offset": 16,
+    "size": 16
+  },
+  {
+    "op": "prepare_states",
+    "ticket": "stale",
+    "commands": [
+      {
+        "op": "barrier",
+        "view": "left",
+        "before": "COMMON",
+        "after": "COPY_DEST"
+      },
+      {
+        "op": "barrier",
+        "view": "right",
+        "before": "COMMON",
+        "after": "COPY_SOURCE"
+      },
+      {
+        "op": "access",
+        "view": "right",
+        "state": "COPY_SOURCE"
+      }
+    ]
+  },
+  {
+    "op": "submit",
+    "ticket": "stale",
+    "queue": "direct",
+    "after": []
+  }
+]
