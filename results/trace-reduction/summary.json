@@ -1,0 +1,39 @@
+{
+  "commit": "8d9b859df3a957a7b9a026c2cf92f12b5e969a9e",
+  "worktree_dirty": false,
+  "python": "3.12.10",
+  "os": "Windows-11-10.0.26100-SP0",
+  "arch": "AMD64",
+  "extra_events": 64,
+  "repeats": 21,
+  "warmup": 3,
+  "variants": {
+    "rebind": {
+      "input_events": 77,
+      "output_events": 12,
+      "checks": 33,
+      "probe_and_reference_calls": 44,
+      "wall_p50_ns": 4184600,
+      "wall_p95_ns": 6285500,
+      "wall_p99_ns": 6467400
+    },
+    "drop": {
+      "input_events": 77,
+      "output_events": 12,
+      "checks": 33,
+      "probe_and_reference_calls": 44,
+      "wall_p50_ns": 3517700,
+      "wall_p95_ns": 5474800,
+      "wall_p99_ns": 5550300
+    },
+    "dirty-mask": {
+      "input_events": 77,
+      "output_events": 12,
+      "checks": 33,
+      "probe_and_reference_calls": 44,
+      "wall_p50_ns": 3551000,
+      "wall_p95_ns": 5279200,
+      "wall_p99_ns": 5311900
+    }
+  }
+}

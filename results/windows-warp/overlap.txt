@@ -1,0 +1,25 @@
+source_sha256_utf8_lf=2114dd415adf84a3e3f7bdd1fef474c384e0545b53a91e7ec92807ba56d48afd
+Microsoft (R) C/C++ Optimizing Compiler Version 19.44.35228 for x64
+sdk=10.0.26100.0
+warp_version=10.0.26100.9818 (WinBuild.160101.0800)
+command=cl /W4 /WX /EHsc /std:c++20 /O2 /MT warp_overlap.cpp /link d3d12.lib dxgi.lib
+variant=baseline
+exit=0
+adapter=WARP debug=0 existing_heaps=1 feature_hr=0x00000000 shift=0 omit_flag=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+cpu_to_warp=101112131415161700000000 PASS
+warp_readback=10111213a0a1a2a3a4a5a6a7 PASS
+warp_to_cpu=10111213a0a1a2a3a4a5a6a7 PASS
+variant=--shift-write
+exit=2
+adapter=WARP debug=0 existing_heaps=1 feature_hr=0x00000000 shift=1 omit_flag=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+cpu_to_warp=101112131415161700000000 PASS
+warp_readback=1011121314a0a1a2a3a4a5a6 FAIL
+warp_to_cpu=1011121314a0a1a2a3a4a5a6 FAIL
+variant=--omit-cross-adapter
+exit=1
+CreatePlacedResource: 0x80070057
+WARP check failed at CreatePlacedResource
+adapter=WARP debug=0 existing_heaps=1 feature_hr=0x00000000 shift=0 omit_flag=1
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536

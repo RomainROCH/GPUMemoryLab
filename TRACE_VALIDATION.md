@@ -88,3 +88,54 @@ are original Python code. [Loom 0.7.3](https://docs.rs/loom/0.7.3/loom/) explore
 the Rust/C11 model, and [NIST ACTS](https://csrc.nist.gov/Projects/automated-combinatorial-testing-for-software)
 offers constrained t-way coverage. This suite is small enough for complete
 enumeration under its own rules.
+
+## Recorded reducer run
+
+The [raw samples](results/trace-reduction/raw.csv) and [summary](results/trace-reduction/summary.json)
+bind the measurement to a clean implementation commit. The run used 21 samples
+per injected fault after three warmups. All three reduce from 77 events to 12,
+using 33 evaluations, counting the original, and 44 total calls to the candidate
+probe or trusted replay. All retain the first mismatching read, the two binding
+generations and the explicit blocked step. Wall-clock medians ranged from 3.52
+to 4.18 ms on the x64 Windows host. The extra 64 events are known synthetic
+noise. These numbers characterize this fixture and do not estimate reductions
+for arbitrary runtime traces.
+
+## Windows WARP overlap check
+
+The [native source](native/warp_overlap.cpp) targets the same byte geometry.
+It asks DXGI for the WARP adapter and verifies the software flag. A single
+placed buffer covers a 64 KiB diagnostic heap. Two application ranges overlap
+inside that buffer. The CPU seeds the first range, then two GPU readbacks
+bracket a queue-ordered write into the second range. After a fence, the CPU
+also reads the wrapped allocation directly.
+
+From an x64 Visual Studio developer command prompt, build with Microsoft C++
+Build Tools and an installed Windows SDK.
+
+```bat
+cl /W4 /WX /EHsc /std:c++20 /O2 /MT native\warp_overlap.cpp /Fo"%TEMP%\gpumemorylab_warp.obj" /link d3d12.lib dxgi.lib /OUT:"%TEMP%\gpumemorylab_warp.exe"
+"%TEMP%\gpumemorylab_warp.exe"
+"%TEMP%\gpumemorylab_warp.exe" --shift-write
+"%TEMP%\gpumemorylab_warp.exe" --omit-cross-adapter
+```
+
+| Mode | Observed on Windows 11 build 26100 |
+|---|---|
+| Baseline | Exit 0. GPU reads the CPU bytes, and both readback paths see `10111213a0a1a2a3a4a5a6a7` after the fence. |
+| Shift write by one byte | Exit 2. CPU-to-WARP still succeeds. The two post-fence reads expose `1011121314a0a1a2a3a4a5a6`. |
+| Omit the resource's cross-adapter flag | Exit 1. This heap advertises shared cross-adapter backing, and `CreatePlacedResource` returns `E_INVALIDARG` without the matching flag. The existing-heaps query succeeded in both variants. |
+
+The capability skip is exit 77. The flag negative control is specific to heaps
+that report `SHARED_CROSS_ADAPTER`. Keep its result separate on other heaps.
+The recorded run used SDK 10.0.26100.0, MSVC 19.44.35228, system WARP
+10.0.26100.9818 and no debug layer. The [raw log](results/windows-warp/overlap.txt)
+includes the source digest and capability fields. These checks cover one
+queue and explicit fence visibility. Driver coverage, Windows 10 LTSC,
+physical adapters, sparse bindings and GPU throughput remain unmeasured.
+
+The next useful native comparison would run the same bytes and wrong-offset
+control on an adapter reporting support for existing heaps, then separately
+record a capability skip from an adapter that reports no support. Share only
+the OS build, adapter family, driver/runtime versions, capability result,
+exit and observed bytes. [OpenExistingHeapFromAddress](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12device3-openexistingheapfromaddress) · [D3D12 resource flags](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_resource_flags)
