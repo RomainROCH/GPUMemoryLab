@@ -1,0 +1,230 @@
+baseline=e39f441d5f39d49e538a1643d41ebb16b79e3f41
+source_sha256_utf8_lf=4e360266a1e2659bbcd4ddb735e0b3d8d7a094be7e8e3b62d9647e250cf2a9e6
+binary_sha256=1b50a45be8424a220bac6ae0d4fd70f27e2be30f09398f12281e425ccf68541c
+Windows=10.0.26100 build=26100
+GTX970M_driver=32.0.15.8253
+compile=cl /W4 /WX /EHsc /std:c++20 /O2 /MT warp_overlap.cpp /link d3d12.lib dxgi.lib
+SDK=10.0.26100.0
+MSVC=19.44.35228 (x64)
+d3d12.dll=10.0.26100.9818 (WinBuild.160101.0800)
+D3D12Core.dll=10.0.26100.9818 (WinBuild.160101.0800)
+d3d10warp.dll=10.0.26100.9818 (WinBuild.160101.0800)
+
+> warp_overlap --probe
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+exit=0
+
+> warp_overlap --in-flight-rebind
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+capture current=2 old_a=1 old_b=1 old_a_matches=1 old_b_matches=1 native_distinct=1 cpu_va_distinct=1 gpu_va_distinct=1
+phase=new_done old_a=0 old_b=0 new=1 release=deny
+new_before=40414243a0a1a2a3a4a5a6a7 PASS
+phase=old_a_done old_a=1 old_b=0 new=1 release=deny
+phase=all_done old_a=1 old_b=1 new=1 release=allow
+old_a_bytes=101112131415161718191a1b PASS
+old_b_bytes=101112131415161718191a1b PASS
+old_cpu_final=101112131415161718191a1b PASS
+new_cpu_final=40414243a0a1a2a3a4a5a6a7 PASS
+old_released=1
+exit=0
+oracle=Native observations match the independent CPU expectations.
+
+> warp_overlap --in-flight-rebind --first-fence-control
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+capture current=2 old_a=1 old_b=1 old_a_matches=1 old_b_matches=1 native_distinct=1 cpu_va_distinct=1 gpu_va_distinct=1
+phase=new_done old_a=0 old_b=0 new=1 release=deny
+new_before=40414243a0a1a2a3a4a5a6a7 PASS
+phase=old_a_done old_a=1 old_b=0 new=1 release=allow
+phase=all_done old_a=1 old_b=1 new=1 release=allow
+old_a_bytes=101112131415161718191a1b PASS
+old_b_bytes=101112131415161718191a1b PASS
+old_cpu_final=101112131415161718191a1b PASS
+new_cpu_final=40414243a0a1a2a3a4a5a6a7 PASS
+old_released=1
+exit=2
+oracle=Native observations match the independent CPU expectations.
+
+> warp_overlap --in-flight-rebind --reverse-completion
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+capture current=2 old_a=1 old_b=1 old_a_matches=1 old_b_matches=1 native_distinct=1 cpu_va_distinct=1 gpu_va_distinct=1
+phase=new_done old_a=0 old_b=0 new=1 release=deny
+new_before=40414243a0a1a2a3a4a5a6a7 PASS
+phase=old_b_done old_a=0 old_b=1 new=1 release=deny
+phase=all_done old_a=1 old_b=1 new=1 release=allow
+old_a_bytes=101112131415161718191a1b PASS
+old_b_bytes=101112131415161718191a1b PASS
+old_cpu_final=101112131415161718191a1b PASS
+new_cpu_final=40414243a0a1a2a3a4a5a6a7 PASS
+old_released=1
+exit=0
+oracle=Native observations match the independent CPU expectations.
+
+> warp_overlap --in-flight-rebind --reverse-completion --first-fence-control
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+capture current=2 old_a=1 old_b=1 old_a_matches=1 old_b_matches=1 native_distinct=1 cpu_va_distinct=1 gpu_va_distinct=1
+phase=new_done old_a=0 old_b=0 new=1 release=deny
+new_before=40414243a0a1a2a3a4a5a6a7 PASS
+phase=old_b_done old_a=0 old_b=1 new=1 release=allow
+phase=all_done old_a=1 old_b=1 new=1 release=allow
+old_a_bytes=101112131415161718191a1b PASS
+old_b_bytes=101112131415161718191a1b PASS
+old_cpu_final=101112131415161718191a1b PASS
+new_cpu_final=40414243a0a1a2a3a4a5a6a7 PASS
+old_released=1
+exit=2
+oracle=Native observations match the independent CPU expectations.
+
+> warp_overlap
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=1
+cpu_to_warp=101112131415161700000000 PASS
+warp_readback=10111213a0a1a2a3a4a5a6a7 PASS
+warp_to_cpu=10111213a0a1a2a3a4a5a6a7 PASS
+exit=0
+
+> warp_overlap --list-adapters
+adapter_index=0 adapter=Intel(R) HD Graphics 530 vendor=0x8086 device=0x191b
+adapter_index=1 adapter=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+exit=0
+
+> warp_overlap --adapter 1 --probe
+adapter=hardware description=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+feature_level=0xc100 feature_level_hr=0x00000000 uma=0 cache_coherent_uma=0 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+exit=0
+
+> warp_overlap --adapter 1 --in-flight-rebind
+adapter=hardware description=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+feature_level=0xc100 feature_level_hr=0x00000000 uma=0 cache_coherent_uma=0 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+capture current=2 old_a=1 old_b=1 old_a_matches=1 old_b_matches=1 native_distinct=1 cpu_va_distinct=1 gpu_va_distinct=1
+phase=new_done old_a=0 old_b=0 new=1 release=deny
+new_before=40414243a0a1a2a3a4a5a6a7 PASS
+phase=old_a_done old_a=1 old_b=0 new=1 release=deny
+phase=all_done old_a=1 old_b=1 new=1 release=allow
+old_a_bytes=101112131415161718191a1b PASS
+old_b_bytes=101112131415161718191a1b PASS
+old_cpu_final=101112131415161718191a1b PASS
+new_cpu_final=40414243a0a1a2a3a4a5a6a7 PASS
+old_released=1
+exit=0
+oracle=Native observations match the independent CPU expectations.
+
+> warp_overlap --adapter 1 --in-flight-rebind --first-fence-control
+adapter=hardware description=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+feature_level=0xc100 feature_level_hr=0x00000000 uma=0 cache_coherent_uma=0 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+capture current=2 old_a=1 old_b=1 old_a_matches=1 old_b_matches=1 native_distinct=1 cpu_va_distinct=1 gpu_va_distinct=1
+phase=new_done old_a=0 old_b=0 new=1 release=deny
+new_before=40414243a0a1a2a3a4a5a6a7 PASS
+phase=old_a_done old_a=1 old_b=0 new=1 release=allow
+phase=all_done old_a=1 old_b=1 new=1 release=allow
+old_a_bytes=101112131415161718191a1b PASS
+old_b_bytes=101112131415161718191a1b PASS
+old_cpu_final=101112131415161718191a1b PASS
+new_cpu_final=40414243a0a1a2a3a4a5a6a7 PASS
+old_released=1
+exit=2
+oracle=Native observations match the independent CPU expectations.
+
+> warp_overlap --adapter 1 --in-flight-rebind --reverse-completion
+adapter=hardware description=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+feature_level=0xc100 feature_level_hr=0x00000000 uma=0 cache_coherent_uma=0 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+capture current=2 old_a=1 old_b=1 old_a_matches=1 old_b_matches=1 native_distinct=1 cpu_va_distinct=1 gpu_va_distinct=1
+phase=new_done old_a=0 old_b=0 new=1 release=deny
+new_before=40414243a0a1a2a3a4a5a6a7 PASS
+phase=old_b_done old_a=0 old_b=1 new=1 release=deny
+phase=all_done old_a=1 old_b=1 new=1 release=allow
+old_a_bytes=101112131415161718191a1b PASS
+old_b_bytes=101112131415161718191a1b PASS
+old_cpu_final=101112131415161718191a1b PASS
+new_cpu_final=40414243a0a1a2a3a4a5a6a7 PASS
+old_released=1
+exit=0
+oracle=Native observations match the independent CPU expectations.
+
+> warp_overlap --adapter 1 --in-flight-rebind --reverse-completion --first-fence-control
+adapter=hardware description=NVIDIA GeForce GTX 970M vendor=0x10de device=0x13d8
+feature_level=0xc100 feature_level_hr=0x00000000 uma=0 cache_coherent_uma=0 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+capture current=2 old_a=1 old_b=1 old_a_matches=1 old_b_matches=1 native_distinct=1 cpu_va_distinct=1 gpu_va_distinct=1
+phase=new_done old_a=0 old_b=0 new=1 release=deny
+new_before=40414243a0a1a2a3a4a5a6a7 PASS
+phase=old_b_done old_a=0 old_b=1 new=1 release=allow
+phase=all_done old_a=1 old_b=1 new=1 release=allow
+old_a_bytes=101112131415161718191a1b PASS
+old_b_bytes=101112131415161718191a1b PASS
+old_cpu_final=101112131415161718191a1b PASS
+new_cpu_final=40414243a0a1a2a3a4a5a6a7 PASS
+old_released=1
+exit=2
+oracle=Native observations match the independent CPU expectations.
+
+> warp_overlap --two-queues --reuse-address
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_warp=101112131415161700000000 PASS
+warp_readback=10111213a0a1a2a3a4a5a6a7 PASS
+warp_to_cpu=10111213a0a1a2a3a4a5a6a7 PASS
+recommitted_bytes_zero=PASS
+generation=2 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_warp=505152535455565700000000 PASS
+warp_readback=50515253e0e1e2e3e4e5e6e7 PASS
+warp_to_cpu=50515253e0e1e2e3e4e5e6e7 PASS
+exit=0
+
+> warp_overlap --two-queues --reuse-address --shift-write
+adapter=WARP description=Microsoft Basic Render Driver vendor=0x1414 device=0x008c
+feature_level=0xc100 feature_level_hr=0x00000000 uma=1 cache_coherent_uma=1 architecture_hr=0x00000000
+debug=0 existing_heaps=1 feature_hr=0x00000000 omit_flag=0
+generation=1 shift=0
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_warp=101112131415161700000000 PASS
+warp_readback=10111213a0a1a2a3a4a5a6a7 PASS
+warp_to_cpu=10111213a0a1a2a3a4a5a6a7 PASS
+recommitted_bytes_zero=PASS
+generation=2 shift=1
+heap size=65536 flags=0x421 type=4 cpu=3 pool=1 alloc=65536 alignment=65536
+queues=2
+cpu_to_warp=505152535455565700000000 PASS
+warp_readback=5051525354e0e1e2e3e4e5e6 FAIL
+warp_to_cpu=5051525354e0e1e2e3e4e5e6 FAIL
+exit=2

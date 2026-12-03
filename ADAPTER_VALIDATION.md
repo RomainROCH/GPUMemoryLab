@@ -65,12 +65,11 @@ The test checks the entire 64 KiB region for zeros before writing a distinct
 pattern. Both adapters returned `50515253e0e1e2e3e4e5e6e7` after the second
 fence. Combining reuse, two queues and the offset negative control left the
 first generation clean and failed both second-generation reads as expected.
-This is reuse after completed work, with in-flight lifetime covered separately
-by the [CPU regression suite](TRACE_VALIDATION.md).
+This is reuse after completed work. See the [native logical-rebind fixture](GENERATION_LIFETIME.md) for a separate in-flight lifetime test and the [CPU regression suite](TRACE_VALIDATION.md) for the trace model.
 
 The results establish byte visibility for the tested heap, adapters and
 execution order. They do not measure throughput or validate Windows 10 LTSC,
 other drivers or runtime placement integration.
 [Raw adapter matrix and source digest](results/windows-warp/adapter-matrix.txt)
 
-[DXGI enumeration](https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgifactory1-enumadapters1) · [D3D12 resource-state synchronization](https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12)
+[DXGI enumeration](https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgifactory1-enumadapters1) Â· [D3D12 resource-state synchronization](https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12)
