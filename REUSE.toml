@@ -1,0 +1,52 @@
+version = 1
+
+# Enumerate reviewed paths so future files require a licensing decision.
+[[annotations]]
+path = [
+    ".gitignore",
+    "ADAPTER_VALIDATION.md",
+    "COPY_VALIDATION.md",
+    "GENERATION_LIFETIME.md",
+    "ORACLE_CAMPAIGN.md",
+    "PROVENANCE.md",
+    "README.md",
+    "RESULTS.md",
+    "STATE_VALIDATION.md",
+    "TRACE_VALIDATION.md",
+    "benchmark.py",
+    "examples/copy-generations.json",
+    "examples/overlapping-placements.json",
+    "examples/remap.json",
+    "examples/resource-state-handoff.json",
+    "examples/resource-state-stale-wrapper.json",
+    "gpumemorylab.py",
+    "independent_oracle.py",
+    "measure_reduction.py",
+    "native/warp_overlap.cpp",
+    "native_lifetime_oracle.py",
+    "oracle_campaign.py",
+    "placement_probe.py",
+    "reduce_trace.py",
+    "resource_states.py",
+    "results/copy-validation/cpu.json",
+    "results/generation-lifetime/native.txt",
+    "results/independent-oracle/campaign.json",
+    "results/resource-states/preflight.json",
+    "results/trace-reduction/raw.csv",
+    "results/trace-reduction/summary.json",
+    "results/windows-cpu/samples.csv",
+    "results/windows-cpu/summary.json",
+    "results/windows-warp/adapter-matrix.txt",
+    "results/windows-warp/overlap.txt",
+    "test_copies.py",
+    "test_gpumemorylab.py",
+    "test_independent_oracle.py",
+    "test_native_lifetime.py",
+    "test_overlap_matrix.py",
+    "test_placement.py",
+    "test_reduce_trace.py",
+    "test_resource_states.py",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 GPUMemoryLab contributors"
+SPDX-License-Identifier = "MIT"
